@@ -1,0 +1,2552 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DriverPro - Hệ thống giám sát & quản lý tài xế thông minh</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Chart.js for analytics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Leaflet Map CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- Custom Tailwind Configuration -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0f7ff',
+                            100: '#e0effe',
+                            200: '#bae0fd',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            800: '#1e40af',
+                            900: '#1e3a8a',
+                            dark: '#0f172a'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        
+        /* GPS Live Pulse Animation */
+        .gps-pulse-active {
+            position: relative;
+        }
+        .gps-pulse-active::after {
+            content: '';
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            background: #10b981;
+            border-radius: 50%;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            animation: pulse-ring 1.8s cubic-bezier(0.215, 0.610, 0.355, 1) infinite;
+        }
+        @keyframes pulse-ring {
+            0% { transform: translate(-50%, -50%) scale(0.6); opacity: 0.9; }
+            100% { transform: translate(-50%, -50%) scale(2.8); opacity: 0; }
+        }
+
+        /* Leaflet custom map containers */
+        #leaflet-map-container {
+            height: 500px;
+            width: 100%;
+            z-index: 10;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col antialiased">
+
+<!-- LOGIN SCREEN (HIFI LANDING) -->
+<div id="login-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950 overflow-hidden">
+    <!-- Animated particle grid overlay -->
+    <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-blue-900/40 via-slate-950 to-slate-950 z-0"></div>
+    <div class="absolute inset-0 opacity-10 bg-[linear-gradient(to_right,#808080_1px,transparent_1px),linear-gradient(to_bottom,#808080_1px,transparent_1px)] bg-[size:30px_30px] z-0"></div>
+    
+    <!-- Moving Radar Grid Effect -->
+    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[650px] h-[650px] rounded-full border border-blue-500/10 animate-[spin_30s_linear_infinite] z-0 pointer-events-none">
+        <div class="absolute top-0 left-1/2 -translate-x-1/2 w-4 h-4 rounded-full bg-blue-50 shadow-[0_0_15px_#3b82f6]"></div>
+        <div class="absolute top-1/2 right-0 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-emerald-500 shadow-[0_0_12px_#10b981]"></div>
+    </div>
+
+    <!-- Login Form Card -->
+    <div class="relative w-full max-w-md p-8 m-4 bg-slate-900/80 backdrop-blur-xl rounded-2xl border border-slate-800 shadow-2xl z-10">
+        <!-- Logo Header -->
+        <div class="flex flex-col items-center text-center mb-8">
+            <div class="w-16 h-16 bg-gradient-to-tr from-brand-600 to-cyan-400 rounded-2xl flex items-center justify-center shadow-lg shadow-brand-500/20 mb-4">
+                <!-- SVG Logo Combining 'D', 'P', Truck, & Location PIN -->
+                <svg class="w-10 h-10 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10h10z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 8h7l2 3v5h-9V8z" />
+                    <circle cx="12" cy="11" r="2.5" fill="#f59e0b" />
+                </svg>
+            </div>
+            <h1 class="text-2xl font-extrabold tracking-tight text-white">Driver<span class="text-brand-500">Pro</span></h1>
+            <p class="text-slate-400 text-xs mt-1 uppercase tracking-widest font-semibold">Hệ Thống Giám Sát Tài Xế Thông Minh</p>
+        </div>
+
+        <!-- Credentials Feedback Message -->
+        <div id="login-error-msg" class="hidden mb-4 p-3 bg-rose-500/10 border border-rose-500/20 rounded-lg text-rose-400 text-xs text-center">
+            <i class="fa-solid fa-circle-exclamation mr-1.5"></i> Tài khoản hoặc mật khẩu không chính xác.
+        </div>
+
+        <!-- Login Form Container -->
+        <form id="login-form" class="space-y-5">
+            <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Tài khoản quản trị</label>
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-500">
+                        <i class="fa-solid fa-user-shield"></i>
+                    </span>
+                    <input type="text" id="login-username" value="admin@driverpro.vn" required
+                        class="w-full pl-10 pr-4 py-3 bg-slate-950/50 border border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent text-white placeholder-slate-600 text-sm transition"
+                        placeholder="Nhập tên đăng nhập hoặc Email">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Mật khẩu bảo mật</label>
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-500">
+                        <i class="fa-solid fa-lock"></i>
+                    </span>
+                    <input type="password" id="login-password" value="driverpro2026" required
+                        class="w-full pl-10 pr-4 py-3 bg-slate-950/50 border border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent text-white placeholder-slate-600 text-sm transition"
+                        placeholder="••••••••">
+                </div>
+            </div>
+
+            <!-- Options -->
+            <div class="flex items-center justify-between text-xs">
+                <label class="flex items-center text-slate-400 cursor-pointer hover:text-white transition">
+                    <input type="checkbox" checked class="rounded bg-slate-950 border-slate-800 text-brand-600 focus:ring-brand-500 mr-2">
+                    Ghi nhớ tài khoản
+                </label>
+                <button type="button" onclick="showNotification('Tính năng Khôi phục mật khẩu đang gửi yêu cầu tới bộ phận IT!', 'info')" class="text-brand-400 hover:text-brand-300 transition">Quên mật khẩu?</button>
+            </div>
+
+            <!-- Button Submit -->
+            <button type="submit" 
+                class="w-full py-3 px-4 bg-gradient-to-r from-brand-600 to-blue-700 hover:from-brand-500 hover:to-blue-600 active:scale-[0.98] text-white font-semibold rounded-xl shadow-lg shadow-brand-600/20 focus:outline-none focus:ring-2 focus:ring-brand-500 transition duration-150">
+                <i class="fa-solid fa-right-to-bracket mr-2"></i> Đăng Nhập Hệ Thống
+            </button>
+        </form>
+
+        <!-- System Assistance Info -->
+        <div class="mt-6 pt-6 border-t border-slate-800/60 text-center text-xs text-slate-500 space-y-1.5">
+            <p><i class="fa-solid fa-shield-halved text-brand-500 mr-1"></i> Phiên đăng nhập được bảo mật bởi SSL 256-bit.</p>
+            <p>Hỗ trợ kỹ thuật doanh nghiệp: <span class="text-slate-400 font-medium">1900-8888</span></p>
+        </div>
+    </div>
+</div>
+
+<!-- APP WORKSPACE -->
+<div id="app-workspace" class="hidden flex-1 flex flex-col md:flex-row min-h-screen">
+    
+    <!-- SIDEBAR NAVIGATION -->
+    <aside class="w-full md:w-64 bg-slate-950 text-slate-300 flex flex-col border-r border-slate-800 z-30 shadow-xl shrink-0">
+        <!-- Sidebar Brand Header -->
+        <div class="p-5 border-b border-slate-800 flex items-center gap-3">
+            <div class="w-10 h-10 bg-gradient-to-tr from-brand-600 to-cyan-500 rounded-xl flex items-center justify-center text-white font-bold text-lg shadow-md shadow-brand-500/10">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z" />
+                    <path d="M13 16V6H4v10h9z" />
+                    <path d="M13 8h7l2 3v5h-9V8z" />
+                </svg>
+            </div>
+            <div>
+                <h2 class="font-extrabold text-white text-lg tracking-wide leading-none">Driver<span class="text-brand-500">Pro</span></h2>
+                <span class="text-[9px] text-slate-500 uppercase font-bold tracking-widest mt-1 block">Hệ thống quản trị</span>
+            </div>
+        </div>
+
+        <!-- Navigation Menu -->
+        <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+            <p class="text-[10px] text-slate-600 font-bold uppercase tracking-wider px-3 mb-2">Giám sát tổng quan</p>
+            
+            <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition hover:bg-slate-900 hover:text-white text-brand-400 bg-slate-900">
+                <i class="fa-solid fa-chart-pie w-5 text-center text-brand-500"></i>
+                <span>Trang chủ Dashboard</span>
+            </button>
+            
+            <button onclick="switchTab('gps')" id="nav-gps" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition hover:bg-slate-900 hover:text-white">
+                <i class="fa-solid fa-map-location-dot w-5 text-center text-brand-500"></i>
+                <span class="flex-1 text-left">Giám sát GPS Live</span>
+                <span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            </button>
+
+            <p class="text-[10px] text-slate-600 font-bold uppercase tracking-wider px-3 pt-4 mb-2">Quản lý nhân sự</p>
+            
+            <button onclick="switchTab('drivers')" id="nav-drivers" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition hover:bg-slate-900 hover:text-white">
+                <i class="fa-solid fa-users-gear w-5 text-center text-brand-500"></i>
+                <span>Danh sách tài xế (<span id="sidebar-drivers-count">55</span>)</span>
+            </button>
+
+            <p class="text-[10px] text-slate-600 font-bold uppercase tracking-wider px-3 pt-4 mb-2">Điều hành & Kiểm soát</p>
+            
+            <button onclick="switchTab('rewards')" id="nav-rewards" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition hover:bg-slate-900 hover:text-white">
+                <i class="fa-solid fa-award w-5 text-center text-brand-500"></i>
+                <span>Quản lý Thưởng / Phạt</span>
+            </button>
+            
+            <button onclick="switchTab('violations')" id="nav-violations" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition hover:bg-slate-900 hover:text-white">
+                <i class="fa-solid fa-triangle-exclamation w-5 text-center text-brand-500"></i>
+                <span class="flex-1 text-left">Nhật ký vi phạm</span>
+                <span id="violation-badge" class="px-1.5 py-0.5 rounded text-[10px] bg-rose-500 text-white font-bold">--</span>
+            </button>
+
+            <p class="text-[10px] text-slate-600 font-bold uppercase tracking-wider px-3 pt-4 mb-2">Báo cáo & Cài đặt</p>
+
+            <button onclick="switchTab('reports')" id="nav-reports" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition hover:bg-slate-900 hover:text-white">
+                <i class="fa-solid fa-file-invoice-dollar w-5 text-center text-brand-500"></i>
+                <span>Báo cáo & Thống kê</span>
+            </button>
+            
+            <button onclick="switchTab('settings')" id="nav-settings" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition hover:bg-slate-900 hover:text-white">
+                <i class="fa-solid fa-sliders w-5 text-center text-brand-500"></i>
+                <span>Cài đặt hệ thống</span>
+            </button>
+        </nav>
+
+        <!-- Sidebar User Profile Footer -->
+        <div class="p-4 border-t border-slate-800 bg-slate-950 flex items-center justify-between">
+            <div class="flex items-center gap-2.5 overflow-hidden">
+                <div class="w-9 h-9 rounded-full bg-blue-900 border border-blue-700 flex items-center justify-center text-white font-bold text-xs uppercase shadow-inner">
+                    GA
+                </div>
+                <div class="truncate">
+                    <p class="text-xs font-bold text-white leading-none">Gia An</p>
+                    <span class="text-[9px] text-emerald-400 font-medium">Giám sát viên cấp cao</span>
+                </div>
+            </div>
+            <button onclick="handleLogout()" class="text-slate-500 hover:text-rose-400 transition ml-2" title="Đăng xuất khỏi hệ thống">
+                <i class="fa-solid fa-right-from-bracket text-lg"></i>
+            </button>
+        </div>
+    </aside>
+
+    <!-- CONTENT CONTAINER -->
+    <main class="flex-1 flex flex-col min-w-0 overflow-y-auto bg-slate-50">
+        
+        <!-- SYSTEM NAVIGATION TOP BAR -->
+        <header class="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between shadow-sm sticky top-0 z-20">
+            <!-- Left Header -->
+            <div class="flex items-center gap-3">
+                <button class="md:hidden text-slate-600 text-lg mr-2" id="mobile-sidebar-toggle">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+                <div>
+                    <h1 id="page-header-title" class="text-lg font-bold text-slate-900">Tổng quan Dashboard</h1>
+                    <p id="page-header-desc" class="text-xs text-slate-500">Xem báo cáo trực quan và số liệu thống kê vận tải thời gian thực.</p>
+                </div>
+            </div>
+
+            <!-- Right Header Info -->
+            <div class="flex items-center gap-4">
+                <!-- Shareable Web Link Trigger Button -->
+                <button onclick="generateSystemLink()" class="bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 font-semibold text-xs px-3 py-2 rounded-lg flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-link"></i>
+                    <span class="hidden sm:inline">Lấy Link Website</span>
+                </button>
+
+                <!-- System Time -->
+                <div class="hidden lg:flex flex-col items-end text-right text-xs border-r pr-4 border-slate-200">
+                    <span class="text-slate-400">Thời gian hệ thống</span>
+                    <span id="live-clock" class="font-semibold text-slate-800">--/--/-- --:--:--</span>
+                </div>
+
+                <!-- Interactive Notifications Dropdown -->
+                <div class="relative">
+                    <button class="relative p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition" onclick="toggleNotificationDropdown()">
+                        <i class="fa-regular fa-bell text-lg"></i>
+                        <span id="bell-active-indicator" class="absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white"></span>
+                    </button>
+                    
+                    <!-- Notification list panel -->
+                    <div id="notification-dropdown-panel" class="absolute right-0 mt-3 w-80 bg-white border border-slate-200 rounded-2xl shadow-xl hidden z-50 overflow-hidden">
+                        <div class="p-3.5 bg-slate-900 text-white flex items-center justify-between">
+                            <span class="text-xs font-bold"><i class="fa-regular fa-bell mr-1"></i> Thông báo hệ thống mới nhất</span>
+                            <span class="text-[10px] bg-rose-500 px-1.5 py-0.5 rounded-full font-bold" id="notif-badge-count">6</span>
+                        </div>
+                        <div class="divide-y divide-slate-100 max-h-[300px] overflow-y-auto" id="notification-list-container">
+                            <!-- Populated dynamically via JS -->
+                        </div>
+                        <div class="p-2 bg-slate-50 text-center border-t border-slate-100">
+                            <button onclick="clearAllNotifications()" class="text-[10px] text-slate-500 hover:text-brand-600 font-bold">Xóa tất cả thông báo</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Fleet Badge Status -->
+                <div class="hidden md:block">
+                    <div class="bg-emerald-50 text-emerald-700 font-semibold text-xs px-3 py-1.5 rounded-full flex items-center gap-1.5 border border-emerald-200">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        Đội xe: Vận hành tốt
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Dynamic Success / Warning Alert Alert Notification Panel (Bottom-right Toast) -->
+        <div id="toast-container" class="fixed bottom-5 right-5 z-50 space-y-3 pointer-events-none"></div>
+
+        <!-- MAIN DYNAMIC CONTENT CONTAINER -->
+        <div class="flex-1 p-6 space-y-6">
+
+            <!-- TAB 1: DASHBOARD OVERVIEW -->
+            <section id="tab-dashboard" class="tab-content space-y-6">
+                <!-- METRIC CARDS -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+                    <!-- Total Drivers -->
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between hover:border-brand-300 transition-all duration-200 group">
+                        <div class="space-y-1">
+                            <span class="text-xs text-slate-400 font-bold uppercase tracking-wider">Tổng số tài xế</span>
+                            <h3 id="stat-total-drivers" class="text-2xl md:text-3xl font-extrabold text-slate-900">--</h3>
+                            <span class="text-emerald-500 text-[11px] font-semibold flex items-center gap-0.5"><i class="fa-solid fa-circle-check"></i> Đang quản lý</span>
+                        </div>
+                        <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl group-hover:scale-110 transition duration-150 shadow-inner">
+                            <i class="fa-solid fa-users"></i>
+                        </div>
+                    </div>
+
+                    <!-- Fleet Vehicles -->
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between hover:border-brand-300 transition-all duration-200 group">
+                        <div class="space-y-1">
+                            <span class="text-xs text-slate-400 font-bold uppercase tracking-wider">Tổng phương tiện</span>
+                            <h3 id="stat-total-vehicles" class="text-2xl md:text-3xl font-extrabold text-slate-900">--</h3>
+                            <span class="text-slate-500 text-[11px] font-semibold flex items-center gap-1"><span id="stat-active-vehicles" class="font-bold text-brand-600">--</span> xe đang chạy</span>
+                        </div>
+                        <div class="w-12 h-12 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center text-xl group-hover:scale-110 transition duration-150 shadow-inner">
+                            <i class="fa-solid fa-truck"></i>
+                        </div>
+                    </div>
+
+                    <!-- Total Trips -->
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between hover:border-brand-300 transition-all duration-200 group">
+                        <div class="space-y-1">
+                            <span class="text-xs text-slate-400 font-bold uppercase tracking-wider">Đang vận chuyển</span>
+                            <h3 id="stat-active-trips" class="text-2xl md:text-3xl font-extrabold text-slate-900">--</h3>
+                            <span class="text-amber-500 text-[11px] font-semibold flex items-center gap-1"><span id="stat-completed-trips" class="font-bold text-slate-600">--</span> chuyến đã xong</span>
+                        </div>
+                        <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl group-hover:scale-110 transition duration-150 shadow-inner">
+                            <i class="fa-solid fa-route"></i>
+                        </div>
+                    </div>
+
+                    <!-- Average Score / Alert count -->
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between hover:border-brand-300 transition-all duration-200 group">
+                        <div class="space-y-1">
+                            <span class="text-xs text-slate-400 font-bold uppercase tracking-wider">Điểm đánh giá TB</span>
+                            <h3 id="stat-avg-rating" class="text-2xl md:text-3xl font-extrabold text-emerald-600">--</h3>
+                            <span class="text-rose-500 text-[11px] font-semibold flex items-center gap-1"><span id="stat-violation-count" class="font-bold">--</span> lỗi trong tháng</span>
+                        </div>
+                        <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl group-hover:scale-110 transition duration-150 shadow-inner">
+                            <i class="fa-solid fa-star"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CHARTS ROW -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Column Chart (Performance / Completed Trips) -->
+                    <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                        <div class="flex items-center justify-between flex-wrap gap-2">
+                            <div>
+                                <h4 class="font-bold text-slate-900">Hiệu suất vận tải & Tỷ lệ hoàn thành chuyến</h4>
+                                <p class="text-xs text-slate-500">Biểu đồ tổng hợp các chỉ số hoạt động theo tháng gần đây</p>
+                            </div>
+                            <span class="text-xs bg-slate-100 px-3 py-1 rounded-full font-semibold">Dữ liệu năm nay</span>
+                        </div>
+                        <div class="h-[280px] relative">
+                            <canvas id="performanceChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Rewards / Fines structure -->
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                        <div>
+                            <h4 class="font-bold text-slate-900">Chi phí Quỹ Thưởng & Phạt</h4>
+                            <p class="text-xs text-slate-500">So sánh chi phí tài chính thưởng phạt của đội xe</p>
+                        </div>
+                        <div class="h-[180px] relative flex items-center justify-center">
+                            <canvas id="rewardFinePieChart"></canvas>
+                        </div>
+                        <div class="pt-4 border-t border-slate-100 flex justify-around text-center">
+                            <div>
+                                <span class="text-[10px] text-slate-400 font-bold uppercase block">Tổng tiền thưởng</span>
+                                <p id="dashboard-total-rewards" class="text-lg font-bold text-emerald-600">--</p>
+                            </div>
+                            <div class="border-r border-slate-200 h-8 self-center"></div>
+                            <div>
+                                <span class="text-[10px] text-slate-400 font-bold uppercase block">Tổng tiền phạt</span>
+                                <p id="dashboard-total-fines" class="text-lg font-bold text-rose-600">--</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- LEADERBOARDS & LIVE VIOLATIONS -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Top Star Performers -->
+                    <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="p-6 border-b border-slate-100 flex items-center justify-between flex-wrap gap-2">
+                            <div>
+                                <h4 class="font-bold text-slate-900">Bảng xếp hạng tài xế xuất sắc</h4>
+                                <p class="text-xs text-slate-500">Dựa theo điểm đánh giá, tỉ lệ đúng giờ và thâm niên phục vụ</p>
+                            </div>
+                            <span class="text-xs font-bold text-emerald-600 bg-emerald-50 px-3 py-1.5 rounded-full flex items-center gap-1 border border-emerald-200">
+                                <i class="fa-solid fa-medal"></i> Xếp hạng tháng này
+                            </span>
+                        </div>
+                        <div class="divide-y divide-slate-100 max-h-[360px] overflow-y-auto" id="leaderboard-container">
+                            <!-- Populated dynamically via JS -->
+                        </div>
+                    </div>
+
+                    <!-- Fleet Live Violation Feed -->
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                        <div class="space-y-4">
+                            <div class="flex items-center justify-between">
+                                <h4 class="font-bold text-slate-900">Nhật ký vi phạm mới nhất</h4>
+                                <span class="h-2.5 w-2.5 rounded-full bg-rose-500 animate-ping"></span>
+                            </div>
+                            <div class="space-y-3 max-h-[280px] overflow-y-auto pr-1" id="dashboard-violations-container">
+                                <!-- Populated dynamically via JS -->
+                            </div>
+                        </div>
+                        <button onclick="switchTab('violations')" class="w-full mt-4 py-2.5 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-xs rounded-xl border border-slate-200 transition text-center block">
+                            Xem tất cả nhật ký lỗi <i class="fa-solid fa-angle-right ml-1"></i>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 2: LIVE GPS MONITORING MAP -->
+            <section id="tab-gps" class="tab-content hidden space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    
+                    <!-- Left Map Frame -->
+                    <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col h-[650px]">
+                        <!-- Map Bar Options Header -->
+                        <div class="p-4 bg-slate-900 text-slate-100 flex items-center justify-between flex-wrap gap-2">
+                            <div class="flex items-center gap-2">
+                                <i class="fa-solid fa-satellite text-brand-400 text-base"></i>
+                                <span class="font-bold text-sm tracking-wide">Bản đồ Giám sát Hành trình GPS Live</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-400 border border-emerald-500/20">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5 animate-pulse"></span>
+                                    Tự động cập nhật 3 giây
+                                </span>
+                            </div>
+                        </div>
+                        
+                        <!-- Map Wrapper -->
+                        <div id="leaflet-map-container" class="flex-1 w-full relative"></div>
+                    </div>
+
+                    <!-- Right Vehicle Inspector Side-panel -->
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between h-[650px] overflow-hidden">
+                        <div class="space-y-4 flex flex-col h-full overflow-hidden">
+                            <!-- Title List -->
+                            <div class="shrink-0">
+                                <h4 class="font-bold text-slate-900">Phương tiện trực tuyến</h4>
+                                <p class="text-xs text-slate-500">Bấm chọn một xe bất kỳ để kiểm tra định vị và lộ trình của họ</p>
+                            </div>
+                            
+                            <!-- Vehicle Mini Selector List -->
+                            <div class="flex-1 overflow-y-auto space-y-2.5 pr-1 mt-2" id="gps-drivers-list">
+                                <!-- Populated dynamically -->
+                            </div>
+
+                            <!-- Inspector Detail Block -->
+                            <div id="gps-vehicle-card" class="shrink-0 bg-slate-50 border border-slate-200 rounded-xl p-4 mt-2">
+                                <p class="text-xs text-slate-400 font-bold uppercase tracking-wider text-center mb-3">Thông tin chi tiết hành trình</p>
+                                <div class="flex flex-col items-center justify-center py-8 text-slate-400 text-xs gap-2">
+                                    <i class="fa-solid fa-location-crosshairs text-2xl text-brand-500 animate-spin"></i>
+                                    <span>Vui lòng chọn phương tiện để phân tích hành trình</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 3: DRIVERS DIRECTORY -->
+            <section id="tab-drivers" class="tab-content hidden space-y-6">
+                <!-- Actions Filtering Bar -->
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-4 rounded-xl border border-slate-200">
+                    <!-- Search input -->
+                    <div class="relative flex-1 max-w-md">
+                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                            <i class="fa-solid fa-magnifying-glass text-sm"></i>
+                        </span>
+                        <input type="text" id="driver-search-input" onkeyup="filterDrivers()"
+                            class="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition"
+                            placeholder="Tìm tên tài xế, mã số, bằng lái, xe...">
+                    </div>
+
+                    <!-- Filters and New Driver Action Buttons -->
+                    <div class="flex items-center gap-3 self-end md:self-auto flex-wrap">
+                        <select id="driver-filter-status" onchange="filterDrivers()"
+                            class="px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer">
+                            <option value="all">Tất cả trạng thái</option>
+                            <option value="Đang chạy">Đang chạy</option>
+                            <option value="Đang dừng">Đang dừng</option>
+                            <option value="Nghỉ phép">Nghỉ phép</option>
+                        </select>
+
+                        <button onclick="openAddDriverModal()"
+                            class="px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white font-bold text-sm rounded-lg shadow-sm transition flex items-center gap-2">
+                            <i class="fa-solid fa-user-plus"></i> Thêm Tài Xế Mới
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Main Drivers Grid Table -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="overflow-x-auto max-h-[500px]">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-slate-400 text-[11px] font-bold uppercase tracking-wider sticky top-0 z-10">
+                                    <th class="px-6 py-4 bg-slate-50">Tài xế</th>
+                                    <th class="px-6 py-4 bg-slate-50">Mã & SĐT</th>
+                                    <th class="px-6 py-4 bg-slate-50">Giấy phép (Bằng lái)</th>
+                                    <th class="px-6 py-4 bg-slate-50">Xe quản lý</th>
+                                    <th class="px-6 py-4 text-center bg-slate-50">Tổng chuyến</th>
+                                    <th class="px-6 py-4 text-center bg-slate-50">Đánh giá</th>
+                                    <th class="px-6 py-4 bg-slate-50">Xếp loại</th>
+                                    <th class="px-6 py-4 bg-slate-50">Trạng thái</th>
+                                    <th class="px-6 py-4 text-right bg-slate-50">Tác vụ</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 text-sm" id="drivers-table-body">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <!-- Empty list view status -->
+                    <div id="drivers-empty-state" class="hidden p-12 text-center text-slate-400 space-y-2">
+                        <i class="fa-solid fa-users-slash text-4xl mb-2 text-slate-300"></i>
+                        <p class="font-bold text-slate-600">Không tìm thấy tài xế phù hợp</p>
+                        <p class="text-xs">Vui lòng kiểm tra lại bộ lọc trạng thái hoặc từ khóa tìm kiếm.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 4: DETAILED PROFILE VIEW -->
+            <section id="tab-profile" class="tab-content hidden space-y-6">
+                <!-- Back Link Actions -->
+                <div class="flex items-center justify-between">
+                    <button onclick="switchTab('drivers')" class="px-4 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-lg text-xs font-semibold shadow-sm transition">
+                        <i class="fa-solid fa-arrow-left mr-1.5"></i> Quay lại danh sách tài xế
+                    </button>
+                    <div class="flex items-center gap-2">
+                        <button id="profile-edit-btn" class="px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white rounded-lg text-xs font-semibold shadow-sm transition">
+                            <i class="fa-solid fa-user-pen mr-1.5"></i> Cập nhật thông tin nhanh
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Profile Card Info Left -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-6">
+                        <div class="flex flex-col items-center text-center">
+                            <div class="relative mb-4">
+                                <img id="prof-avatar" src="" alt="Avatar" class="w-32 h-32 rounded-full object-cover border-4 border-slate-100 shadow-md">
+                                <span id="prof-badge-status" class="absolute bottom-1 right-1 px-3 py-0.5 rounded-full text-[10px] font-bold text-white border-2 border-white">
+                                    Mới
+                                </span>
+                            </div>
+                            <h3 id="prof-name" class="text-xl font-bold text-slate-900">--</h3>
+                            <p id="prof-id" class="text-xs font-semibold text-slate-400">Mã: --</p>
+                            
+                            <div class="flex items-center gap-1.5 mt-2 text-amber-500">
+                                <i class="fa-solid fa-star text-sm"></i>
+                                <span id="prof-score" class="font-bold text-slate-900 text-sm">--</span>
+                                <span id="prof-grade" class="text-xs font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-600">--</span>
+                            </div>
+                        </div>
+
+                        <div class="border-t border-slate-100 pt-5 space-y-4 text-sm">
+                            <h5 class="text-xs font-bold uppercase tracking-wider text-slate-400">Thông tin hành chính</h5>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <span class="text-slate-400 text-xs block">Số điện thoại</span>
+                                    <span id="prof-phone" class="font-semibold text-slate-800">--</span>
+                                </div>
+                                <div>
+                                    <span class="text-slate-400 text-xs block">Mã bằng lái</span>
+                                    <span id="prof-license" class="font-semibold text-slate-800">--</span>
+                                </div>
+                                <div>
+                                    <span class="text-slate-400 text-xs block">Năm kinh nghiệm</span>
+                                    <span id="prof-exp" class="font-semibold text-slate-800">-- năm</span>
+                                </div>
+                                <div>
+                                    <span class="text-slate-400 text-xs block">Xe phân phối</span>
+                                    <span id="prof-vehicle" class="font-semibold text-slate-800">--</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Analytical performance blocks -->
+                    <div class="lg:col-span-2 space-y-6">
+                        <!-- Key performance stats counts -->
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                            <div class="bg-white p-4 rounded-xl border border-slate-200 text-center">
+                                <span class="text-[10px] text-slate-400 uppercase font-bold">Tổng số chuyến</span>
+                                <p id="prof-trips-total" class="text-xl font-bold text-slate-900 mt-1">--</p>
+                            </div>
+                            <div class="bg-white p-4 rounded-xl border border-slate-200 text-center">
+                                <span class="text-[10px] text-slate-400 uppercase font-bold">Đúng giờ (%)</span>
+                                <p id="prof-on-time" class="text-xl font-bold text-emerald-600 mt-1">--%</p>
+                            </div>
+                            <div class="bg-white p-4 rounded-xl border border-slate-200 text-center">
+                                <span class="text-[10px] text-slate-400 uppercase font-bold">Số lỗi vi phạm</span>
+                                <p id="prof-violations" class="text-xl font-bold text-rose-600 mt-1">--</p>
+                            </div>
+                            <div class="bg-white p-4 rounded-xl border border-slate-200 text-center">
+                                <span class="text-[10px] text-slate-400 uppercase font-bold">Nhiên liệu tiết kiệm</span>
+                                <p id="prof-fuel" class="text-xl font-bold text-blue-600 mt-1">-- lít</p>
+                            </div>
+                        </div>
+
+                        <!-- System Evaluation Safety Metrics -->
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                            <h4 class="font-bold text-slate-900">Chi tiết biểu đồ an toàn & Tiêu chí vận hành</h4>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+                                <div class="space-y-3.5">
+                                    <div>
+                                        <div class="flex justify-between text-xs font-semibold mb-1">
+                                            <span>Tuân thủ tuyến đường chỉ định</span>
+                                            <span class="text-emerald-600 font-bold">95%</span>
+                                        </div>
+                                        <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                                            <div class="bg-emerald-500 h-full rounded-full" style="width: 95%"></div>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <div class="flex justify-between text-xs font-semibold mb-1">
+                                            <span>Giới hạn tốc độ tối đa</span>
+                                            <span class="text-emerald-600 font-bold">98%</span>
+                                        </div>
+                                        <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                                            <div class="bg-emerald-500 h-full rounded-full" style="width: 98%"></div>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <div class="flex justify-between text-xs font-semibold mb-1">
+                                            <span>Thời gian lái liên tục hợp lý</span>
+                                            <span class="text-amber-500 font-bold">84%</span>
+                                        </div>
+                                        <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                                            <div class="bg-amber-500 h-full rounded-full" style="width: 84%"></div>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <div class="flex justify-between text-xs font-semibold mb-1">
+                                            <span>Phản hồi hài lòng từ khách hàng</span>
+                                            <span class="text-emerald-600 font-bold">92%</span>
+                                        </div>
+                                        <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                                            <div class="bg-emerald-500 h-full rounded-full" style="width: 92%"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs space-y-2">
+                                    <p class="font-bold text-slate-700"><i class="fa-solid fa-circle-info text-brand-500 mr-1"></i> Báo cáo kiểm định tự động:</p>
+                                    <p class="text-slate-500 leading-relaxed">Tài xế có phong cách lái xe an toàn cao, luôn tôn trọng quy định tốc độ và tuyến đường của doanh nghiệp logistics. Gặp một chút chậm trễ ở các khu vực đô thị giờ cao điểm nhưng kiểm soát tiêu hao nhiên liệu cực tốt.</p>
+                                    <span class="inline-block mt-1 px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">Chất lượng vận hành: Rất Cao</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Driver Activity Timeline Logs -->
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                            <h4 class="font-bold text-slate-900">Nhật ký hành trình & công tác gần đây</h4>
+                            <div class="relative border-l-2 border-slate-100 pl-6 space-y-6">
+                                <div class="relative">
+                                    <div class="absolute -left-[31px] top-0 w-4.5 h-4.5 rounded-full bg-emerald-500 border-4 border-white"></div>
+                                    <span class="text-[10px] text-slate-400 font-semibold uppercase">Hôm nay</span>
+                                    <h5 class="text-sm font-bold text-slate-800 mt-0.5">Hoàn thành chuyến nội thành TP.HCM (Quận 1 - Thủ Đức)</h5>
+                                    <p class="text-xs text-slate-500 mt-1">Đúng thời gian, xe đầu kéo BKS 51C-982.11 - Tiết kiệm 4.2 Lít dầu.</p>
+                                </div>
+                                <div class="relative">
+                                    <div class="absolute -left-[31px] top-0 w-4.5 h-4.5 rounded-full bg-slate-300 border-4 border-white"></div>
+                                    <span class="text-[10px] text-slate-400 font-semibold uppercase">2 ngày trước</span>
+                                    <h5 class="text-sm font-bold text-slate-800 mt-0.5">Vận tải liên tỉnh TP.HCM - Đồng Nai - Bình Dương</h5>
+                                    <p class="text-xs text-slate-500 mt-1">Hành trình suôn sẻ, không phát sinh cảnh báo va chạm hay lấn làn.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 5: REWARDS & FINES MANAGEMENT -->
+            <section id="tab-rewards" class="tab-content hidden space-y-6">
+                <!-- Top Actions & Fast add form container -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Form input adding record -->
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                        <h4 class="font-bold text-slate-900">Ghi nhận Thưởng / Phạt tài xế</h4>
+                        <p class="text-xs text-slate-500">Thực hiện phê duyệt ghi thưởng hoặc phạt kỷ luật dựa trên hiệu suất thực tế.</p>
+                        
+                        <form id="reward-fine-form" class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Tài xế áp dụng</label>
+                                <select id="rf-driver" required
+                                    class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                                    <!-- Dynamic driver list -->
+                                </select>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Phân loại</label>
+                                    <select id="rf-type" required
+                                        class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                                        <option value="Thưởng">Thưởng (+)</option>
+                                        <option value="Phạt">Phạt (-)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Số tiền (VNĐ)</label>
+                                    <input type="number" id="rf-amount" placeholder="Ví dụ: 500000" required
+                                        class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Lý do cụ thể</label>
+                                <textarea id="rf-reason" rows="3" placeholder="Ví dụ: Hoàn thành vượt mức chỉ tiêu doanh số vận tải tuần 3..." required
+                                    class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+                            </div>
+
+                            <button type="submit" 
+                                class="w-full py-2.5 bg-brand-600 hover:bg-brand-500 text-white font-bold text-sm rounded-lg shadow transition">
+                                <i class="fa-solid fa-square-plus mr-1"></i> Lưu và áp dụng
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- List of current active rewards and fines -->
+                    <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col justify-between">
+                        <div class="p-6 border-b border-slate-100 flex items-center justify-between flex-wrap gap-2">
+                            <div>
+                                <h4 class="font-bold text-slate-900">Sổ quỹ ghi nhận Thưởng & Phạt</h4>
+                                <p class="text-xs text-slate-500">Danh sách phê duyệt thưởng phạt hiện thời trong tháng vận hành</p>
+                            </div>
+                            <span class="text-xs bg-slate-100 px-3 py-1 rounded-full font-semibold">Tự động đối soát</span>
+                        </div>
+                        
+                        <div class="flex-1 overflow-x-auto max-h-[380px]">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50 border-b border-slate-200 text-slate-400 text-[10px] font-bold uppercase tracking-wider sticky top-0 z-10">
+                                        <th class="px-6 py-3.5 bg-slate-50">Tài xế</th>
+                                        <th class="px-6 py-3.5 bg-slate-50">Loại</th>
+                                        <th class="px-6 py-3.5 bg-slate-50">Lý do nhận</th>
+                                        <th class="px-6 py-3.5 text-right bg-slate-50">Số tiền</th>
+                                        <th class="px-6 py-3.5 bg-slate-50">Ngày áp dụng</th>
+                                        <th class="px-6 py-3.5 bg-slate-50">Người duyệt</th>
+                                        <th class="px-6 py-3.5 text-right bg-slate-50">Hành động</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 text-xs" id="rewards-table-body">
+                                    <!-- Dynamic rewards/fines rows -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 6: VIOLATIONS LOGS -->
+            <section id="tab-violations" class="tab-content hidden space-y-6">
+                <!-- Action Tools -->
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-4 rounded-xl border border-slate-200">
+                    <div class="flex-1 max-w-md relative">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                            <i class="fa-solid fa-filter text-sm"></i>
+                        </span>
+                        <input type="text" id="violation-search" onkeyup="filterViolations()"
+                            class="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                            placeholder="Lọc lỗi vi phạm (vượt tốc độ, sai tuyến, trễ giờ...)">
+                    </div>
+                    
+                    <select id="violation-filter-severity" onchange="filterViolations()"
+                        class="px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer">
+                        <option value="all">Tất cả mức độ</option>
+                        <option value="Cao">Mức độ: Cao</option>
+                        <option value="Trung bình">Mức độ: Trung bình</option>
+                        <option value="Thấp">Mức độ: Thấp</option>
+                    </select>
+                </div>
+
+                <!-- Violations Logs Table -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="overflow-x-auto max-h-[500px]">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-slate-400 text-[11px] font-bold uppercase tracking-wider sticky top-0 z-10">
+                                    <th class="px-6 py-4 bg-slate-50">Thời gian xảy ra</th>
+                                    <th class="px-6 py-4 bg-slate-50">Tài xế liên quan</th>
+                                    <th class="px-6 py-4 bg-slate-50">Phương tiện</th>
+                                    <th class="px-6 py-4 bg-slate-50">Hành vi vi phạm</th>
+                                    <th class="px-6 py-4 text-center bg-slate-50">Bằng chứng</th>
+                                    <th class="px-6 py-4 bg-slate-50">Mức độ nguy hiểm</th>
+                                    <th class="px-6 py-4 bg-slate-50">Hình thức xử phạt</th>
+                                    <th class="px-6 py-4 bg-slate-50">Trạng thái giải quyết</th>
+                                    <th class="px-6 py-4 text-right bg-slate-50">Xử lý</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 text-sm" id="violations-table-body">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <!-- Empty list view status -->
+                    <div id="violations-empty-state" class="hidden p-12 text-center text-slate-400 space-y-2">
+                        <i class="fa-solid fa-shield-cat text-4xl mb-2 text-slate-300"></i>
+                        <p class="font-bold text-slate-600">Đội xe tuân thủ hoàn hảo!</p>
+                        <p class="text-xs">Không tìm thấy bất kỳ ghi nhận vi phạm nào phù hợp với bộ lọc.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 7: REPORTS & EXPORTS -->
+            <section id="tab-reports" class="tab-content hidden space-y-6">
+                <!-- Interactive Selector Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- Report type select buttons -->
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                        <h4 class="font-bold text-slate-900">Danh mục báo cáo phân tích</h4>
+                        <p class="text-xs text-slate-500">Chọn cấu hình báo cáo mong muốn để kết xuất bảng số liệu chính xác.</p>
+                        
+                        <div class="space-y-2.5">
+                            <button onclick="generateReportType('fleet')" id="rep-btn-fleet" class="rep-tab-btn w-full text-left px-4 py-3 rounded-xl border border-brand-500 bg-brand-50 text-brand-700 font-semibold text-xs flex items-center justify-between transition">
+                                <span class="flex items-center gap-2">
+                                    <i class="fa-solid fa-truck-ramp-box"></i> Báo cáo đội xe vận hành
+                                </span>
+                                <i class="fa-solid fa-angle-right"></i>
+                            </button>
+                            <button onclick="generateReportType('driver')" id="rep-btn-driver" class="rep-tab-btn w-full text-left px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 font-semibold text-xs flex items-center justify-between transition hover:bg-slate-100">
+                                <span class="flex items-center gap-2">
+                                    <i class="fa-solid fa-gauge-high"></i> Báo cáo hiệu suất tài xế
+                                </span>
+                                <i class="fa-solid fa-angle-right"></i>
+                            </button>
+                            <button onclick="generateReportType('cost')" id="rep-btn-cost" class="rep-tab-btn w-full text-left px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 font-semibold text-xs flex items-center justify-between transition hover:bg-slate-100">
+                                <span class="flex items-center gap-2">
+                                    <i class="fa-solid fa-scale-unbalanced"></i> Báo cáo quỹ thưởng phạt tháng
+                                </span>
+                                <i class="fa-solid fa-angle-right"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Interactive rendered report viewer -->
+                    <div class="md:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col justify-between">
+                        <div class="p-6 border-b border-slate-100 flex items-center justify-between flex-wrap gap-2">
+                            <div>
+                                <h4 class="font-bold text-slate-900" id="report-view-title">Báo cáo đội xe vận hành hàng tháng</h4>
+                                <p class="text-xs text-slate-500">Mã kết xuất hệ thống tự động dựa trên toàn thời gian thực.</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button onclick="exportSimulation('Excel')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-lg transition flex items-center gap-1.5 shadow-sm">
+                                    <i class="fa-regular fa-file-excel"></i> Xuất Excel
+                                </button>
+                                <button onclick="exportSimulation('PDF')" class="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs rounded-lg transition flex items-center gap-1.5 shadow-sm">
+                                    <i class="fa-regular fa-file-pdf"></i> Xuất PDF
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Render Table area inside report -->
+                        <div class="flex-1 overflow-x-auto min-h-[350px] max-h-[450px]" id="report-table-viewer">
+                            <!-- Populated dynamically based on chosen category -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 8: SYSTEM SETTINGS -->
+            <section id="tab-settings" class="tab-content hidden space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Left menu profiles config -->
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                        <h4 class="font-bold text-slate-900">Hồ sơ Doanh nghiệp vận tải</h4>
+                        <p class="text-xs text-slate-500">Thông tin cơ bản của đơn vị đăng ký khai thác sử dụng hệ thống DriverPro.</p>
+                        
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Tên đơn vị chủ quản</label>
+                                <input type="text" value="Công ty TNHH Vận Tải Quốc Tế DriverPro Logistics Việt Nam" 
+                                    class="w-full p-2.5 bg-slate-100 border border-slate-200 rounded-lg text-slate-800 text-xs font-semibold focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Địa chỉ trụ sở</label>
+                                <input type="text" value="Tòa nhà Landmark 81, Quận Bình Thạnh, TP. Hồ Chí Minh" 
+                                    class="w-full p-2.5 bg-slate-100 border border-slate-200 rounded-lg text-slate-800 text-xs font-semibold focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Email liên hệ vận hành</label>
+                                <input type="text" value="contact@driverpro.vn" 
+                                    class="w-full p-2.5 bg-slate-100 border border-slate-200 rounded-lg text-slate-800 text-xs font-semibold focus:outline-none">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right configuration options -->
+                    <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6">
+                        <h4 class="font-bold text-slate-900">Cấu hình tham số Hệ thống Giám sát</h4>
+                        
+                        <!-- Shareable link section explicitly created here -->
+                        <div class="p-4 bg-brand-50 border border-brand-200 rounded-xl space-y-2">
+                            <h5 class="text-xs font-bold text-brand-800 flex items-center gap-1.5">
+                                <i class="fa-solid fa-globe"></i> Đường dẫn phân quyền quản trị hệ thống
+                            </h5>
+                            <p class="text-[11px] text-slate-500">Khởi tạo đường dẫn duy nhất để chia sẻ nhanh báo cáo giám sát tài xế của giám sát viên Gia An với các đối tác vận tải khác.</p>
+                            
+                            <div class="flex items-center gap-2 mt-2">
+                                <input type="text" readonly id="generated-sharing-link" value="https://driverpro.vn/giam-sat/gia-an?token=dp_fleet_2026_secured"
+                                    class="flex-1 bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono text-slate-700 focus:outline-none">
+                                <button onclick="copyGeneratedSharingLink()" class="px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs rounded-lg transition flex items-center gap-1.5">
+                                    <i class="fa-regular fa-copy"></i> Sao chép link
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Configuration grid -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <!-- Accounts section -->
+                            <div class="space-y-4">
+                                <h5 class="text-xs font-extrabold uppercase tracking-widest text-brand-600 border-b pb-1.5"><i class="fa-solid fa-shield-halved mr-1"></i> Quản lý phân quyền tài khoản</h5>
+                                <div class="space-y-2 text-xs">
+                                    <div class="flex items-center justify-between p-2.5 bg-slate-50 rounded-lg border border-slate-100">
+                                        <div>
+                                            <p class="font-bold text-slate-800">Gia An</p>
+                                            <span class="text-[10px] text-slate-400">Quyền: Giám sát viên cấp cao (Admin)</span>
+                                        </div>
+                                        <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[10px]">Đang hoạt động</span>
+                                    </div>
+                                    <div class="flex items-center justify-between p-2.5 bg-slate-50 rounded-lg border border-slate-100">
+                                        <div>
+                                            <p class="font-bold text-slate-800">Nguyễn Văn Bình</p>
+                                            <span class="text-[10px] text-slate-400">Quyền: Điều phối viên đội xe (Viewer)</span>
+                                        </div>
+                                        <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-bold text-[10px]">Đang ngoại tuyến</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Notification section -->
+                            <div class="space-y-4">
+                                <h5 class="text-xs font-extrabold uppercase tracking-widest text-brand-600 border-b pb-1.5"><i class="fa-solid fa-bell-concierge mr-1"></i> Thiết lập cảnh báo hệ thống</h5>
+                                <div class="space-y-3">
+                                    <label class="flex items-center text-xs text-slate-700 cursor-pointer">
+                                        <input type="checkbox" checked class="rounded border-slate-300 text-brand-600 focus:ring-brand-500 mr-2.5 h-4 w-4">
+                                        Cảnh báo khẩn cấp khi xe vượt quá tốc độ 80km/h
+                                    </label>
+                                    <label class="flex items-center text-xs text-slate-700 cursor-pointer">
+                                        <input type="checkbox" checked class="rounded border-slate-300 text-brand-600 focus:ring-brand-500 mr-2.5 h-4 w-4">
+                                        Gửi SMS báo cáo tổng hợp hành trình lúc 22h tối hằng ngày
+                                    </label>
+                                    <label class="flex items-center text-xs text-slate-700 cursor-pointer">
+                                        <input type="checkbox" checked class="rounded border-slate-300 text-brand-600 focus:ring-brand-500 mr-2.5 h-4 w-4">
+                                        Cảnh báo khi tài xế lái liên tục quá 4 giờ quy định
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Settings submit btn -->
+                        <div class="pt-5 border-t border-slate-100 flex justify-end">
+                            <button onclick="showNotification('Cấu hình hệ thống của bạn đã được cập nhật lưu giữ thành công!', 'success')"
+                                class="px-5 py-2.5 bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs rounded-xl shadow transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-floppy-disk"></i> Lưu cấu hình hệ thống
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+</div>
+
+<!-- MODAL: ADD / EDIT DRIVER FORM -->
+<div id="driver-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm hidden">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg p-6 m-4 space-y-4">
+        <div class="flex items-center justify-between border-b pb-3">
+            <h3 id="driver-modal-title" class="text-base font-bold text-slate-900">Thêm Tài Xế Mới</h3>
+            <button onclick="closeDriverModal()" class="text-slate-400 hover:text-slate-600 transition text-lg"><i class="fa-solid fa-circle-xmark"></i></button>
+        </div>
+
+        <form id="driver-form" class="space-y-4 text-xs">
+            <!-- Hidden id field for editing -->
+            <input type="hidden" id="modal-driver-index">
+
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block font-semibold text-slate-600 uppercase tracking-wider mb-1">Mã tài xế</label>
+                    <input type="text" id="m-driver-id" required placeholder="Ví dụ: TX006"
+                        class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-600 uppercase tracking-wider mb-1">Họ và tên</label>
+                    <input type="text" id="m-driver-name" required placeholder="Ví dụ: Nguyễn Văn Hải"
+                        class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block font-semibold text-slate-600 uppercase tracking-wider mb-1">Số điện thoại</label>
+                    <input type="text" id="m-driver-phone" required placeholder="Ví dụ: 0912xxxxxx"
+                        class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-600 uppercase tracking-wider mb-1">Giấy phép lái xe (Bằng lái)</label>
+                    <input type="text" id="m-driver-license" required placeholder="Ví dụ: GPLX-FC 79198"
+                        class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-4">
+                <div>
+                    <label class="block font-semibold text-slate-600 uppercase tracking-wider mb-1">Xe được phụ trách</label>
+                    <input type="text" id="m-driver-vehicle" required placeholder="BKS: 51C-772.33"
+                        class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-600 uppercase tracking-wider mb-1">Năm kinh nghiệm</label>
+                    <input type="number" id="m-driver-experience" required placeholder="Ví dụ: 8"
+                        class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-600 uppercase tracking-wider mb-1">Tổng số chuyến đi</label>
+                    <input type="number" id="m-driver-trips" value="0" required
+                        class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block font-semibold text-slate-600 uppercase tracking-wider mb-1">Điểm đánh giá (1-5)</label>
+                    <input type="number" step="0.1" min="1" max="5" id="m-driver-rating" value="4.5" required
+                        class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-600 uppercase tracking-wider mb-1">Trạng thái hoạt động</label>
+                    <select id="m-driver-status" required
+                        class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        <option value="Đang chạy">Đang chạy</option>
+                        <option value="Đang dừng">Đang dừng</option>
+                        <option value="Nghỉ phép">Nghỉ phép</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="pt-4 border-t flex justify-end gap-2 text-sm">
+                <button type="button" onclick="closeDriverModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg transition">Hủy bỏ</button>
+                <button type="submit" class="px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white font-bold rounded-lg shadow-md transition">Xác nhận Lưu</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- CUSTOM CONFIRM MODAL (Replacing blocking confirm prompts) -->
+<div id="confirm-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm hidden">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-sm p-6 m-4 text-center space-y-4">
+        <div class="w-12 h-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center text-xl mx-auto">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <h4 id="confirm-modal-title" class="text-sm font-bold text-slate-900">Xác nhận hành động</h4>
+        <p id="confirm-modal-desc" class="text-xs text-slate-500 leading-relaxed">Bạn có chắc chắn muốn thực hiện hành động này?</p>
+        <div class="flex items-center justify-center gap-2 pt-2 text-xs">
+            <button id="confirm-cancel-btn" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg transition">Hủy bỏ</button>
+            <button id="confirm-ok-btn" class="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-lg transition">Xác nhận</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    /* SYSTEM DATA STATE */
+    let drivers = [
+        {
+            id: 'TX001',
+            name: 'Nguyễn Văn Hùng',
+            phone: '0903.112.544',
+            license: 'GPLX-FC-9821-VN',
+            vehicle: '51C-982.11',
+            totalTrips: 142,
+            rating: 4.9,
+            grade: 'Xuất sắc',
+            status: 'Đang chạy',
+            avatar: 'https://placehold.co/120x120/1e3a8a/ffffff?text=Hung',
+            speed: 55,
+            lat: 10.762622,
+            lng: 106.660172,
+            experience: 12,
+            onTimeRate: 98,
+            fuelSaved: 145,
+            violations: 0
+        },
+        {
+            id: 'TX002',
+            name: 'Trần Minh Tâm',
+            phone: '0918.776.541',
+            license: 'GPLX-FC-4422-VN',
+            vehicle: '51D-441.82',
+            totalTrips: 118,
+            rating: 4.7,
+            grade: 'Tốt',
+            status: 'Đang chạy',
+            avatar: 'https://placehold.co/120x120/1e3a8a/ffffff?text=Tam',
+            speed: 62,
+            lat: 10.796644,
+            lng: 106.685324,
+            experience: 8,
+            onTimeRate: 95,
+            fuelSaved: 110,
+            violations: 1
+        },
+        {
+            id: 'TX003',
+            name: 'Lê Hoàng Phong',
+            phone: '0977.225.667',
+            license: 'GPLX-FD-1182-VN',
+            vehicle: '50F-228.14',
+            totalTrips: 95,
+            rating: 4.2,
+            grade: 'Tốt',
+            status: 'Đang dừng',
+            avatar: 'https://placehold.co/120x120/1e3a8a/ffffff?text=Phong',
+            speed: 0,
+            lat: 10.823455,
+            lng: 106.632123,
+            experience: 6,
+            onTimeRate: 89,
+            fuelSaved: 85,
+            violations: 3
+        },
+        {
+            id: 'TX004',
+            name: 'Phạm Thanh Sơn',
+            phone: '0908.552.112',
+            license: 'GPLX-FC-8814-VN',
+            vehicle: '51F-118.99',
+            totalTrips: 84,
+            rating: 3.8,
+            grade: 'Trung bình',
+            status: 'Nghỉ phép',
+            avatar: 'https://placehold.co/120x120/1e3a8a/ffffff?text=Son',
+            speed: 0,
+            lat: 10.742333,
+            lng: 106.700122,
+            experience: 5,
+            onTimeRate: 82,
+            fuelSaved: 50,
+            violations: 4
+        },
+        {
+            id: 'TX005',
+            name: 'Hoàng Quốc Việt',
+            phone: '0932.887.661',
+            license: 'GPLX-FC-7255-VN',
+            vehicle: '51C-772.33',
+            totalTrips: 130,
+            rating: 4.8,
+            grade: 'Xuất sắc',
+            status: 'Đang chạy',
+            avatar: 'https://placehold.co/120x120/1e3a8a/ffffff?text=Viet',
+            speed: 48,
+            lat: 10.803211,
+            lng: 106.741122,
+            experience: 10,
+            onTimeRate: 97,
+            fuelSaved: 138,
+            violations: 0
+        }
+    ];
+
+    /* SYSTEM NOTIFICATIONS LIST */
+    let notifications = [
+        { id: 'N001', title: 'Cảnh báo quá tốc độ', desc: 'Tài xế Nguyễn Văn Bách (TX012) vượt quá 85km/h tại QL1A.', time: 'Vừa xong', type: 'warning', read: false },
+        { id: 'N002', title: 'Hoàn thành chuyến đi', desc: 'Tài xế Lê Minh Trí (TX024) đã giao hàng an toàn đến Kho Cát Lái.', time: '5 phút trước', type: 'success', read: false },
+        { id: 'N003', title: 'Yêu cầu nghỉ phép', desc: 'Tài xế Đỗ Quốc Khánh (TX033) gửi đơn nghỉ phép ngày mai.', time: '14 phút trước', type: 'info', read: false },
+        { id: 'N004', title: 'Lệch tuyến lộ trình', desc: 'Phương tiện 51D-998.44 của tài xế Vũ Hoàng Nam đi sai luồng quy định.', time: '30 phút trước', type: 'warning', read: false },
+        { id: 'N005', title: 'Đạt mốc hiệu suất', desc: 'Doanh nghiệp chúc mừng Trần Minh Tâm đạt mốc 100 chuyến không lỗi.', time: '1 giờ trước', type: 'success', read: false },
+        { id: 'N006', title: 'Bảo trì phương tiện', desc: 'Xe tải 50F-882.11 (Tài xế Lê Hoàng Phong) cần kiểm định định kỳ.', time: '2 giờ trước', type: 'info', read: true }
+    ];
+
+    /* EXPANDED LIST OF REWARDS AND FINES */
+    let rewardsAndFines = [
+        {
+            id: 'RF001',
+            driverName: 'Nguyễn Văn Hùng',
+            type: 'Thưởng',
+            reason: 'Tài xế xuất sắc nhất quý, giữ gìn phương tiện sạch sẽ và tiết kiệm nhiên liệu vượt mức 15%',
+            amount: 2000000,
+            date: '2026-06-25',
+            approvedBy: 'Gia An'
+        },
+        {
+            id: 'RF002',
+            driverName: 'Lê Hoàng Phong',
+            type: 'Phạt',
+            reason: 'Vận hành xe đi sai tuyến đường luồng xanh quy định tại Cát Lái không báo trước cho điều phối',
+            amount: 500000,
+            date: '2026-06-22',
+            approvedBy: 'Gia An'
+        },
+        {
+            id: 'RF003',
+            driverName: 'Trần Minh Tâm',
+            type: 'Thưởng',
+            reason: 'Nhận hỗ trợ tăng ca xuyên đêm cứu hộ khẩn cấp lô hàng đông lạnh tại KCN Sóng Thần',
+            amount: 1500000,
+            date: '2026-06-20',
+            approvedBy: 'Gia An'
+        },
+        {
+            id: 'RF004',
+            driverName: 'Phạm Thanh Sơn',
+            type: 'Phạt',
+            reason: 'Tài xế lùi xe bất cẩn làm xước nhẹ cản sau xe tải phụ trách tại bãi đỗ quận 9',
+            amount: 300000,
+            date: '2026-06-18',
+            approvedBy: 'Gia An'
+        },
+        {
+            id: 'RF005',
+            driverName: 'Hoàng Quốc Việt',
+            type: 'Thưởng',
+            reason: 'Đạt điểm đánh giá tuyệt đối 5.0 sao từ 20 khách hàng vận tải liên tiếp',
+            amount: 1000000,
+            date: '2026-06-15',
+            approvedBy: 'Gia An'
+        }
+    ];
+
+    /* ENHANCED EXPANDED VIOLATIONS */
+    let violations = [
+        {
+            id: 'V001',
+            date: '27/06/2026 15:42',
+            driverName: 'Lê Hoàng Phong',
+            vehicle: '50F-228.14',
+            type: 'Chạy quá tốc độ quy định (85km/h trong khu đô thị đông dân cư)',
+            severity: 'Cao',
+            action: 'Trừ 2.000.000đ từ quỹ lương doanh nghiệp & Cảnh cáo toàn đội xe',
+            status: 'Chưa xử lý',
+            proofImg: 'https://placehold.co/600x400/94a3b8/ffffff?text=Camera+Do+Toc+Do+85kmh'
+        },
+        {
+            id: 'V002',
+            date: '25/06/2026 09:12',
+            driverName: 'Phạm Thanh Sơn',
+            vehicle: '51F-118.99',
+            type: 'Lái xe quá giờ hành chính liên tục quy định (> 4.5 giờ liên tục)',
+            severity: 'Trung bình',
+            action: 'Gửi tin nhắn cảnh báo nhắc nhở khẩn cấp qua màn hình Cabin thông minh',
+            status: 'Đã xử lý',
+            proofImg: 'https://placehold.co/600x400/94a3b8/ffffff?text=Nhat+Ky+Hanh+Trinh+4.5h'
+        },
+        {
+            id: 'V003',
+            date: '24/06/2026 23:10',
+            driverName: 'Đặng Tuấn Kiệt',
+            vehicle: '51D-221.34',
+            type: 'Dừng đỗ xe container sai quy định trên làn đường cao tốc TP.HCM - Long Thành',
+            severity: 'Cao',
+            action: 'Phạt hành chính 1.500.000đ & Đình chỉ công tác 3 ngày để học lại quy trình an toàn',
+            status: 'Chưa xử lý',
+            proofImg: 'https://placehold.co/600x400/94a3b8/ffffff?text=Dung+Do+Sai+Quy+Dinh+Cao+Toc'
+        },
+        {
+            id: 'V004',
+            date: '22/06/2026 11:35',
+            driverName: 'Vũ Quốc Khánh',
+            vehicle: '51C-444.12',
+            type: 'Đi sai lộ trình quy hoạch luồng xanh của cảng hàng hải Việt Nam',
+            severity: 'Thấp',
+            action: 'Chấn chỉnh trực tiếp qua điện thoại di động của điều phối viên',
+            status: 'Đã xử lý',
+            proofImg: 'https://placehold.co/600x400/94a3b8/ffffff?text=Sai+Luong+Xanh+Hải+Phong'
+        },
+        {
+            id: 'V005',
+            date: '20/06/2026 08:20',
+            driverName: 'Nguyễn Tiến Đạt',
+            vehicle: '60C-882.11',
+            type: 'Không thắt dây an toàn khi xe tải container đang di chuyển tốc độ cao',
+            severity: 'Trung bình',
+            action: 'Trừ điểm đánh giá xếp loại tháng & Phạt kỷ luật 200.000đ',
+            status: 'Đã xử lý',
+            proofImg: 'https://placehold.co/600x400/94a3b8/ffffff?text=Camera+Cabin+No+Seatbelt'
+        }
+    ];
+
+    /* SYSTEM GLOBAL VARIABLES */
+    let currentTab = 'dashboard';
+    let leafletMap = null;
+    let mapMarkers = {};
+    let activeMapVehicle = null;
+    let performanceChartInstance = null;
+    let rewardFinePieChartInstance = null;
+    let confirmCallback = null;
+
+    /* GENERATE 50 ADDITIONAL DRIVERS PROGRAMMATICALLY */
+    function initFiftyMoreDrivers() {
+        const hoList = ["Nguyễn", "Trần", "Lê", "Phạm", "Hoàng", "Huỳnh", "Phan", "Vũ", "Võ", "Đặng", "Bùi", "Đỗ", "Hồ", "Ngô"];
+        const demList = ["Văn", "Đức", "Hữu", "Tuấn", "Thanh", "Minh", "Quốc", "Khánh", "Mạnh", "Xuân", "Thành", "Ngọc", "Duy"];
+        const tenList = ["Hải", "Sơn", "Tùng", "Dương", "Khánh", "Long", "Nam", "Bình", "An", "Phúc", "Thịnh", "Kiệt", "Huy", "Khang", "Đạt", "Lâm", "Hùng", "Bách", "Trí", "Quân"];
+        const statusTypes = ["Đang chạy", "Đang dừng", "Nghỉ phép"];
+        const platesSeries = ["51C", "51D", "50F", "60C", "61C", "62C"];
+
+        for (let i = 6; i <= 55; i++) {
+            const ho = hoList[Math.floor(Math.random() * hoList.length)];
+            const dem = demList[Math.floor(Math.random() * demList.length)];
+            const ten = tenList[Math.floor(Math.random() * tenList.length)];
+            const fullName = `${ho} ${dem} ${ten}`;
+            
+            const driverId = `TX${String(i).padStart(3, '0')}`;
+            const phone = `09${Math.floor(1000 + Math.random() * 9000)}.${Math.floor(100 + Math.random() * 900)}`;
+            const license = `GPLX-FC-${Math.floor(10000 + Math.random() * 90000)}-VN`;
+            const vehicle = `${platesSeries[Math.floor(Math.random() * platesSeries.length)]}-${Math.floor(100 + Math.random() * 900)}.${Math.floor(10 + Math.random() * 90)}`;
+            
+            const totalTrips = Math.floor(40 + Math.random() * 220);
+            const rating = parseFloat((3.5 + Math.random() * 1.5).toFixed(1));
+            const experience = Math.floor(2 + Math.random() * 15);
+            const onTimeRate = Math.floor(80 + Math.random() * 20);
+            const fuelSaved = Math.floor(30 + Math.random() * 150);
+            const status = statusTypes[Math.floor(Math.random() * statusTypes.length)];
+            const speed = status === "Đang chạy" ? Math.floor(35 + Math.random() * 45) : 0;
+            const violationsCount = Math.floor(Math.random() * 3);
+
+            let grade = "Cần cải thiện";
+            if (rating >= 4.7) grade = "Xuất sắc";
+            else if (rating >= 4.0) grade = "Tốt";
+            else if (rating >= 3.0) grade = "Trung bình";
+
+            // Center coords dynamically inside HCMC surrounding areas
+            const lat = 10.74 + (Math.random() - 0.5) * 0.18;
+            const lng = 106.63 + (Math.random() - 0.5) * 0.18;
+
+            drivers.push({
+                id: driverId,
+                name: fullName,
+                phone: phone,
+                license: license,
+                vehicle: vehicle,
+                totalTrips: totalTrips,
+                rating: rating,
+                grade: grade,
+                status: status,
+                avatar: `https://placehold.co/120x120/1e3a8a/ffffff?text=${ten}`,
+                speed: speed,
+                lat: lat,
+                lng: lng,
+                experience: experience,
+                onTimeRate: onTimeRate,
+                fuelSaved: fuelSaved,
+                violations: violationsCount
+            });
+        }
+        
+        // Update total drivers in sidebar indicator
+        const sidebarCount = document.getElementById('sidebar-drivers-count');
+        if (sidebarCount) {
+            sidebarCount.textContent = drivers.length;
+        }
+    }
+
+    /* CUSTOM CONFIRM UTILITIES */
+    function showCustomConfirm(title, desc, callback) {
+        document.getElementById('confirm-modal-title').textContent = title;
+        document.getElementById('confirm-modal-desc').textContent = desc;
+        confirmCallback = callback;
+        document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+
+    function closeCustomConfirm() {
+        document.getElementById('confirm-modal').classList.add('hidden');
+        confirmCallback = null;
+    }
+
+    /* SYSTEM ROUTING & AUTHENTICATION */
+    window.onload = function() {
+        // Programmatically populate 50 extra drivers
+        initFiftyMoreDrivers();
+
+        // Bind Confirm Modal Events
+        document.getElementById('confirm-cancel-btn').addEventListener('click', closeCustomConfirm);
+        document.getElementById('confirm-ok-btn').addEventListener('click', function() {
+            if (confirmCallback) {
+                confirmCallback();
+            }
+            closeCustomConfirm();
+        });
+
+        // Handle login form submit
+        const loginForm = document.getElementById('login-form');
+        if (loginForm) {
+            loginForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                const username = document.getElementById('login-username').value;
+                const password = document.getElementById('login-password').value;
+
+                if (username === 'admin@driverpro.vn' && password === 'driverpro2026') {
+                    // Success Login
+                    document.getElementById('login-screen').classList.add('hidden');
+                    document.getElementById('app-workspace').classList.remove('hidden');
+                    showNotification('Chào mừng Giám sát viên Gia An quay lại hệ thống quản trị DriverPro!', 'success');
+                    
+                    // Initialize dashboards and widgets
+                    initDashboardCharts();
+                    renderDashboardMetrics();
+                    renderDashboardLeaderboard();
+                    renderDashboardRecentViolations();
+                    updateViolationBadge();
+                    startLiveClock();
+                    renderNotificationsTray();
+                } else {
+                    const errMsg = document.getElementById('login-error-msg');
+                    errMsg.classList.remove('hidden');
+                    setTimeout(() => {
+                        errMsg.classList.add('hidden');
+                    }, 5000);
+                }
+            });
+        }
+
+        // Toggle mobile sidebar menu
+        const mobileToggleBtn = document.getElementById('mobile-sidebar-toggle');
+        if (mobileToggleBtn) {
+            mobileToggleBtn.addEventListener('click', function() {
+                const aside = document.querySelector('aside');
+                aside.classList.toggle('hidden');
+                aside.classList.toggle('w-full');
+                aside.classList.toggle('absolute');
+            });
+        }
+    };
+
+    function startLiveClock() {
+        setInterval(() => {
+            const liveClock = document.getElementById('live-clock');
+            if (liveClock) {
+                const now = new Date();
+                liveClock.textContent = now.toLocaleDateString('vi-VN', {
+                    day: '2-digit', month: '2-digit', year: 'numeric'
+                }) + ' ' + now.toLocaleTimeString('vi-VN');
+            }
+        }, 1000);
+    }
+
+    function handleLogout() {
+        document.getElementById('app-workspace').classList.add('hidden');
+        document.getElementById('login-screen').classList.remove('hidden');
+        showNotification('Đã đăng xuất hệ thống an toàn thành công!', 'info');
+    }
+
+    /* NOTIFICATIONS SYSTEM */
+    function toggleNotificationDropdown() {
+        const panel = document.getElementById('notification-dropdown-panel');
+        if (panel) {
+            panel.classList.toggle('hidden');
+        }
+    }
+
+    function renderNotificationsTray() {
+        const container = document.getElementById('notification-list-container');
+        const countBadge = document.getElementById('notif-badge-count');
+        const bellIndicator = document.getElementById('bell-active-indicator');
+        if (!container) return;
+        
+        container.innerHTML = '';
+        const unreadList = notifications.filter(n => !n.read);
+        
+        if (unreadList.length > 0) {
+            countBadge.textContent = unreadList.length;
+            countBadge.classList.remove('hidden');
+            bellIndicator.classList.remove('hidden');
+        } else {
+            countBadge.classList.add('hidden');
+            bellIndicator.classList.add('hidden');
+        }
+
+        if (notifications.length === 0) {
+            container.innerHTML = `
+                <div class="p-6 text-center text-slate-400 text-xs">
+                    <i class="fa-solid fa-bell-slash text-2xl mb-1 text-slate-200"></i>
+                    <p>Không có thông báo mới nào</p>
+                </div>
+            `;
+            return;
+        }
+
+        notifications.forEach(n => {
+            let iconHtml = '<i class="fa-solid fa-circle-info text-blue-500"></i>';
+            if (n.type === 'warning') iconHtml = '<i class="fa-solid fa-triangle-exclamation text-rose-500"></i>';
+            else if (n.type === 'success') iconHtml = '<i class="fa-solid fa-circle-check text-emerald-500"></i>';
+
+            const bgClass = n.read ? 'bg-white' : 'bg-blue-50/50';
+
+            container.innerHTML += `
+                <div onclick="markNotificationAsRead('${n.id}')" class="p-3 ${bgClass} hover:bg-slate-50 transition cursor-pointer text-xs flex gap-2.5">
+                    <div class="mt-0.5 shrink-0">${iconHtml}</div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between">
+                            <p class="font-bold text-slate-900 truncate">${n.title}</p>
+                            <span class="text-[9px] text-slate-400 font-semibold shrink-0 ml-1">${n.time}</span>
+                        </div>
+                        <p class="text-[11px] text-slate-500 mt-0.5 line-clamp-2">${n.desc}</p>
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    function markNotificationAsRead(notifId) {
+        const notif = notifications.find(n => n.id === notifId);
+        if (notif) {
+            notif.read = true;
+            renderNotificationsTray();
+            showNotification(`Đã xem thông báo: ${notif.title}`, 'info');
+        }
+    }
+
+    function clearAllNotifications() {
+        notifications = [];
+        renderNotificationsTray();
+        showNotification('Đã dọn dẹp sạch toàn bộ thông báo hệ thống', 'info');
+    }
+
+    /* WEBSITE URL GENERATOR AND COPY */
+    function generateSystemLink() {
+        const customUrl = `https://driverpro.vn/giam-sat/gia-an?timestamp=${Date.now()}&fleet_size=${drivers.length}`;
+        const inputField = document.getElementById('generated-sharing-link');
+        if (inputField) {
+            inputField.value = customUrl;
+        }
+        
+        const tempInput = document.createElement('input');
+        tempInput.value = customUrl;
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        document.execCommand('copy');
+        document.body.removeChild(tempInput);
+
+        showNotification('Đã tự động khởi tạo và sao chép liên kết truy cập hệ thống DriverPro!', 'success');
+        switchTab('settings');
+    }
+
+    function copyGeneratedSharingLink() {
+        const inputField = document.getElementById('generated-sharing-link');
+        if (inputField) {
+            inputField.select();
+            document.execCommand('copy');
+            showNotification('Sao chép đường liên kết chia sẻ thành công!', 'success');
+        }
+    }
+
+    /* TAB SWITCHING SYSTEM */
+    function switchTab(tabId) {
+        currentTab = tabId;
+
+        const panel = document.getElementById('notification-dropdown-panel');
+        if (panel) panel.classList.add('hidden');
+
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+            btn.classList.remove('bg-slate-900', 'text-brand-400');
+        });
+        const activeNavBtn = document.getElementById(`nav-${tabId}`);
+        if (activeNavBtn) {
+            activeNavBtn.classList.add('bg-slate-900', 'text-brand-400');
+        }
+
+        document.querySelectorAll('.tab-content').forEach(section => {
+            section.classList.add('hidden');
+        });
+        const activeSection = document.getElementById(`tab-${tabId}`);
+        if (activeSection) {
+            activeSection.classList.remove('hidden');
+        }
+
+        const titleEl = document.getElementById('page-header-title');
+        const descEl = document.getElementById('page-header-desc');
+
+        if (tabId === 'dashboard') {
+            titleEl.textContent = 'Tổng quan Dashboard';
+            descEl.textContent = 'Xem báo cáo trực quan và số liệu thống kê vận tải thời gian thực.';
+            renderDashboardMetrics();
+            initDashboardCharts();
+        } else if (tabId === 'gps') {
+            titleEl.textContent = 'Giám sát GPS Real-time';
+            descEl.textContent = 'Định vị trực tuyến xe và lộ trình của các tài xế hiện thời.';
+            initLeafletMap();
+        } else if (tabId === 'drivers') {
+            titleEl.textContent = 'Danh sách tài xế';
+            descEl.textContent = 'Quản lý toàn bộ nhân sự tài xế trong chuỗi logistics.';
+            renderDriversTable();
+        } else if (tabId === 'profile') {
+            titleEl.textContent = 'Hồ sơ tài xế chi tiết';
+            descEl.textContent = 'Xem thông số, thâm niên lái xe và điểm hiệu suất cá nhân.';
+        } else if (tabId === 'rewards') {
+            titleEl.textContent = 'Quản lý Thưởng / Phạt tài xế';
+            descEl.textContent = 'Lưu giữ chi tiết các hành động thưởng, nâng cao động lực lái xe an toàn.';
+            renderRewardsTable();
+            populateRewardsDriverDropdown();
+        } else if (tabId === 'violations') {
+            titleEl.textContent = 'Nhật ký lỗi vi phạm vận tải';
+            descEl.textContent = 'Giám sát chi tiết các hành vi vượt ẩu, lấn làn, đi sai tuyến quy định.';
+            renderViolationsTable();
+        } else if (tabId === 'reports') {
+            titleEl.textContent = 'Báo cáo & Thống kê dữ liệu';
+            descEl.textContent = 'Kết xuất các biểu số liệu phục vụ cho công tác quản trị.';
+            generateReportType('fleet');
+        } else if (tabId === 'settings') {
+            titleEl.textContent = 'Cấu hình hệ thống';
+            descEl.textContent = 'Quản lý tài khoản quản trị, thiết lập các mức định mức cảnh báo.';
+        }
+
+        const aside = document.querySelector('aside');
+        if (aside.classList.contains('absolute')) {
+            aside.classList.add('hidden');
+            aside.classList.remove('w-full', 'absolute');
+        }
+    }
+
+    /* TOAST NOTIFICATIONS BANNER */
+    function showNotification(message, type = 'success') {
+        const toastContainer = document.getElementById('toast-container');
+        if (!toastContainer) return;
+
+        const toast = document.createElement('div');
+        toast.className = `flex items-center gap-3 p-4 rounded-xl border shadow-xl bg-white text-slate-800 text-xs font-semibold transform translate-y-2 transition-all duration-300 pointer-events-auto z-50`;
+        
+        let iconHtml = '';
+        if (type === 'success') {
+            toast.classList.add('border-emerald-200', 'bg-emerald-50/95');
+            iconHtml = `<i class="fa-solid fa-circle-check text-emerald-600 text-base"></i>`;
+        } else if (type === 'error') {
+            toast.classList.add('border-rose-200', 'bg-rose-50/95');
+            iconHtml = `<i class="fa-solid fa-triangle-exclamation text-rose-600 text-base"></i>`;
+        } else {
+            toast.classList.add('border-blue-200', 'bg-blue-50/95');
+            iconHtml = `<i class="fa-solid fa-circle-info text-blue-600 text-base"></i>`;
+        }
+
+        toast.innerHTML = `
+            ${iconHtml}
+            <span class="flex-1">${message}</span>
+            <button onclick="this.parentElement.remove()" class="text-slate-400 hover:text-slate-600 transition"><i class="fa-solid fa-xmark"></i></button>
+        `;
+
+        toastContainer.appendChild(toast);
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            setTimeout(() => toast.remove(), 300);
+        }, 4000);
+    }
+
+    /* DASHBOARD CALCULATORS */
+    function renderDashboardMetrics() {
+        const activeCount = drivers.filter(d => d.status === 'Đang chạy').length;
+        const totalDrivers = drivers.length;
+        const activeTrips = drivers.filter(d => d.status === 'Đang chạy').length; 
+        const completedTrips = drivers.reduce((acc, curr) => acc + curr.totalTrips, 0);
+        const ratingSum = drivers.reduce((acc, curr) => acc + curr.rating, 0);
+        const avgRating = (ratingSum / totalDrivers).toFixed(1);
+        const violationCount = violations.length;
+
+        document.getElementById('stat-total-drivers').textContent = totalDrivers;
+        document.getElementById('stat-total-vehicles').textContent = totalDrivers; 
+        document.getElementById('stat-active-vehicles').textContent = activeCount;
+        document.getElementById('stat-active-trips').textContent = activeTrips;
+        document.getElementById('stat-completed-trips').textContent = completedTrips;
+        document.getElementById('stat-avg-rating').textContent = avgRating;
+        document.getElementById('stat-violation-count').textContent = violationCount;
+
+        let rewardsSum = rewardsAndFines.filter(rf => rf.type === 'Thưởng').reduce((sum, current) => sum + current.amount, 0);
+        let finesSum = rewardsAndFines.filter(rf => rf.type === 'Phạt').reduce((sum, current) => sum + current.amount, 0);
+
+        document.getElementById('dashboard-total-rewards').textContent = rewardsSum.toLocaleString('vi-VN') + ' đ';
+        /* FIX APPLIED: Closing quote fixed below */
+        document.getElementById('dashboard-total-fines').textContent = finesSum.toLocaleString('vi-VN') + ' đ';
+    }
+
+    /* RENDER DASHBOARD LEADERBOARD */
+    function renderDashboardLeaderboard() {
+        const sorted = [...drivers].sort((a, b) => b.rating - a.rating);
+        const container = document.getElementById('leaderboard-container');
+        if (!container) return;
+        container.innerHTML = '';
+
+        sorted.forEach((driver, idx) => {
+            let badgeStyle = "bg-slate-100 text-slate-800";
+            if (idx === 0) badgeStyle = "bg-amber-100 text-amber-800 font-extrabold border border-amber-300";
+            else if (idx === 1) badgeStyle = "bg-slate-200 text-slate-700 font-bold";
+            else if (idx === 2) badgeStyle = "bg-orange-100 text-orange-800";
+
+            container.innerHTML += `
+                <div class="p-4 flex items-center justify-between hover:bg-slate-50 transition">
+                    <div class="flex items-center gap-3">
+                        <span class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${badgeStyle}">${idx + 1}</span>
+                        <img src="${driver.avatar}" alt="${driver.name}" class="w-10 h-10 rounded-full object-cover border border-slate-200">
+                        <div>
+                            <p class="text-sm font-bold text-slate-800">${driver.name}</p>
+                            <span class="text-xs text-slate-400">Phương tiện: ${driver.vehicle} | Thâm niên: ${driver.experience} năm</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div class="text-right">
+                            <span class="text-xs text-slate-400">Đánh giá chung</span>
+                            <p class="text-sm font-bold text-slate-900 flex items-center gap-1 justify-end">
+                                <i class="fa-solid fa-star text-amber-500"></i> ${driver.rating}
+                            </p>
+                        </div>
+                        <button onclick="viewDriverProfile('${driver.id}')" class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold hover:bg-slate-100 transition">
+                            Hồ sơ <i class="fa-solid fa-angle-right"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    /* RENDER RECENT DASHBOARD VIOLATIONS FEED */
+    function renderDashboardRecentViolations() {
+        const container = document.getElementById('dashboard-violations-container');
+        if (!container) return;
+        container.innerHTML = '';
+
+        violations.forEach(v => {
+            let sevColor = "bg-yellow-50 text-yellow-700 border-yellow-200";
+            if (v.severity === 'Cao') sevColor = "bg-rose-50 text-rose-700 border-rose-200";
+            else if (v.severity === 'Thấp') sevColor = "bg-blue-50 text-blue-700 border-blue-200";
+
+            container.innerHTML += `
+                <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1.5 hover:border-rose-300 transition-colors">
+                    <div class="flex items-center justify-between flex-wrap gap-1">
+                        <span class="text-[10px] text-slate-400 font-bold">${v.date}</span>
+                        <span class="px-2 py-0.5 rounded text-[10px] font-bold border ${sevColor}">Nguy hại: ${v.severity}</span>
+                    </div>
+                    <p class="text-xs font-extrabold text-slate-800">${v.driverName} (${v.vehicle})</p>
+                    <p class="text-xs text-rose-600 font-semibold leading-relaxed">${v.type}</p>
+                </div>
+            `;
+        });
+    }
+
+    function updateViolationBadge() {
+        const badge = document.getElementById('violation-badge');
+        if (badge) {
+            badge.textContent = violations.length;
+        }
+    }
+
+    /* CHART CONFIGURATION */
+    function initDashboardCharts() {
+        if (performanceChartInstance) performanceChartInstance.destroy();
+        if (rewardFinePieChartInstance) rewardFinePieChartInstance.destroy();
+
+        const perfCtx = document.getElementById('performanceChart');
+        if (perfCtx) {
+            performanceChartInstance = new Chart(perfCtx.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: ['Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4', 'Tháng 5', 'Tháng 6'],
+                    datasets: [
+                        {
+                            label: 'Số lượng chuyến giao thành công',
+                            data: [420, 510, 680, 630, 710, completedTripsTotalSum()],
+                            backgroundColor: '#3b82f6',
+                            borderRadius: 6
+                        },
+                        {
+                            label: 'Tỷ lệ đúng hạn (%)',
+                            data: [94, 95, 92, 96, 97, 98],
+                            type: 'line',
+                            borderColor: '#10b981',
+                            borderWidth: 3,
+                            fill: false,
+                            tension: 0.3,
+                            yAxisID: 'yPercentage'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: '#f1f5f9' },
+                            title: { display: true, text: 'Số lượng chuyến đi', font: { size: 10, weight: 'bold' } }
+                        },
+                        yPercentage: {
+                            beginAtZero: false,
+                            position: 'right',
+                            grid: { drawOnChartArea: false },
+                            title: { display: true, text: 'Độ chính xác thời gian (%)', font: { size: 10, weight: 'bold' } }
+                        },
+                        x: {
+                            grid: { display: false }
+                        }
+                    },
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } }
+                    }
+                }
+            });
+        }
+
+        const rewardFineCtx = document.getElementById('rewardFinePieChart');
+        if (rewardFineCtx) {
+            let rewardsSum = rewardsAndFines.filter(rf => rf.type === 'Thưởng').reduce((sum, current) => sum + current.amount, 0);
+            let finesSum = rewardsAndFines.filter(rf => rf.type === 'Phạt').reduce((sum, current) => sum + current.amount, 0);
+
+            rewardFinePieChartInstance = new Chart(rewardFineCtx.getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Tổng Tiền Thưởng (đ)', 'Tổng Chi Phí Phạt (đ)'],
+                    datasets: [{
+                        data: [rewardsSum, finesSum],
+                        backgroundColor: ['#10b981', '#f43f5e'],
+                        borderWidth: 2,
+                        hoverOffset: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+    }
+
+    function completedTripsTotalSum() {
+        return drivers.reduce((acc, curr) => acc + curr.totalTrips, 0) / 10; 
+    }
+
+    /* LEAFLET LIVE TRACKING MAP */
+    function initLeafletMap() {
+        if (leafletMap) {
+            leafletMap.remove();
+        }
+
+        leafletMap = L.map('leaflet-map-container').setView([10.792622, 106.680172], 12);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(leafletMap);
+
+        mapMarkers = {};
+        drivers.forEach(d => {
+            if (d.status === 'Nghỉ phép') return; 
+
+            const color = d.status === 'Đang chạy' ? '#10b981' : '#f59e0b';
+            
+            const customIcon = L.divIcon({
+                html: `
+                    <div class="relative w-7 h-7 bg-white rounded-full flex items-center justify-center border-2 border-slate-900 shadow-md ${d.status === 'Đang chạy' ? 'gps-pulse-active' : ''}">
+                        <div class="w-3.5 h-3.5 rounded-full" style="background-color: ${color}"></div>
+                    </div>
+                `,
+                className: '',
+                iconSize: [28, 28],
+                iconAnchor: [14, 14]
+            });
+
+            const marker = L.marker([d.lat, d.lng], { icon: customIcon }).addTo(leafletMap);
+            
+            marker.bindPopup(`
+                <div class="text-xs font-sans space-y-1">
+                    <p class="font-bold text-slate-900">${d.name}</p>
+                    <p class="text-[10px] text-slate-500">Xe phụ trách: <span class="font-bold">${d.vehicle}</span></p>
+                    <p class="text-[10px] text-slate-500">Vận tốc: <span class="text-emerald-600 font-bold">${d.speed} km/h</span></p>
+                </div>
+            `);
+
+            mapMarkers[d.id] = marker;
+
+            marker.on('click', () => {
+                selectMapVehicle(d);
+            });
+        });
+
+        renderGpsVehiclesList();
+
+        const activeDrivers = drivers.filter(d => d.status !== 'Nghỉ phép');
+        if (activeDrivers.length > 0) {
+            selectMapVehicle(activeDrivers[0]);
+        }
+
+        setTimeout(() => {
+            leafletMap.invalidateSize();
+        }, 300);
+
+        startGpsSimulation();
+    }
+
+    /* RENDER VEHICLES IN SIDEBAR */
+    function renderGpsVehiclesList() {
+        const container = document.getElementById('gps-drivers-list');
+        if (!container) return;
+        container.innerHTML = '';
+
+        drivers.forEach(d => {
+            let statusColor = "bg-rose-100 text-rose-800 border-rose-200";
+            let statusIcon = "fa-circle-xmark";
+            if (d.status === 'Đang chạy') {
+                statusColor = "bg-emerald-100 text-emerald-800 border-emerald-200";
+                statusIcon = "fa-truck-fast";
+            } else if (d.status === 'Đang dừng') {
+                statusColor = "bg-amber-100 text-amber-800 border-amber-200";
+                statusIcon = "fa-truck-ramp-box";
+            } else if (d.status === 'Nghỉ phép') {
+                statusColor = "bg-slate-100 text-slate-600 border-slate-200";
+                statusIcon = "fa-calendar-minus";
+            }
+
+            container.innerHTML += `
+                <div onclick="clickSidebarVehicle('${d.id}')" id="gps-item-${d.id}"
+                    class="p-3 bg-white border border-slate-200 hover:border-brand-500 rounded-xl transition cursor-pointer flex items-center justify-between gap-2 shadow-sm">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-600">
+                            <i class="fa-solid ${statusIcon}"></i>
+                        </div>
+                        <div class="truncate">
+                            <p class="text-xs font-bold text-slate-900 truncate">${d.name}</p>
+                            <span class="text-[10px] text-slate-400 font-semibold uppercase">Biển số: ${d.vehicle}</span>
+                        </div>
+                    </div>
+                    <span class="px-2 py-0.5 rounded text-[9px] font-bold border ${statusColor} shrink-0">${d.status}</span>
+                </div>
+            `;
+        });
+    }
+
+    function clickSidebarVehicle(driverId) {
+        const driver = drivers.find(d => d.id === driverId);
+        if (!driver) return;
+
+        if (driver.status === 'Nghỉ phép') {
+            showNotification(`Tài xế ${driver.name} đang trong chế độ nghỉ phép, không thể định vị GPS.`, 'error');
+            return;
+        }
+
+        document.querySelectorAll('[id^="gps-item-"]').forEach(item => {
+            item.classList.remove('border-brand-600', 'bg-brand-50/30');
+        });
+        const selectedEl = document.getElementById(`gps-item-${driverId}`);
+        if (selectedEl) {
+            selectedEl.classList.add('border-brand-600', 'bg-brand-50/30');
+        }
+
+        selectMapVehicle(driver);
+    }
+
+    /* PROCESS MAP INDIVIDUAL CAR CHOSEN */
+    function selectMapVehicle(driver) {
+        activeMapVehicle = driver;
+
+        if (leafletMap && mapMarkers[driver.id]) {
+            leafletMap.setView([driver.lat, driver.lng], 14);
+            mapMarkers[driver.id].openPopup();
+        }
+
+        const cardContainer = document.getElementById('gps-vehicle-card');
+        if (!cardContainer) return;
+
+        cardContainer.innerHTML = `
+            <div class="space-y-3 text-xs">
+                <div class="flex items-center gap-3">
+                    <img src="${driver.avatar}" alt="Avatar" class="w-12 h-12 rounded-full border border-slate-300 shadow-sm object-cover">
+                    <div>
+                        <h5 class="font-bold text-slate-900 text-sm leading-tight">${driver.name}</h5>
+                        <p class="text-[10px] text-slate-400">Mã: ${driver.id} | GPLX: ${driver.license}</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 text-[11px] pt-2 border-t">
+                    <p class="text-slate-500">Tốc độ hiện tại:</p>
+                    <p class="font-bold text-emerald-600 text-right">${driver.speed} km/h</p>
+                    
+                    <p class="text-slate-500">Biển kiểm soát:</p>
+                    <p class="font-bold text-slate-800 text-right">${driver.vehicle}</p>
+
+                    <p class="text-slate-500">Chuyến hoàn thành:</p>
+                    <p class="font-bold text-slate-800 text-right">${driver.totalTrips} chuyến</p>
+
+                    <p class="text-slate-500">Tỷ lệ đúng hạn:</p>
+                    <p class="font-bold text-emerald-600 text-right">${driver.onTimeRate}%</p>
+                </div>
+
+                <div class="pt-2 border-t text-[10px] text-slate-500 flex items-center gap-1.5 bg-brand-50/40 p-2 rounded-lg border border-brand-100">
+                    <i class="fa-solid fa-route text-brand-600 text-xs"></i>
+                    <span>Tuyến: <strong class="text-slate-700">Tân Cảng Cát Lái ➔ KCN Sóng Thần Bình Dương</strong></span>
+                </div>
+            </div>
+        `;
+    }
+
+    /* GPS REAL-TIME VEHICLE SIMULATOR MOVEMENT */
+    let simulationInterval = null;
+    function startGpsSimulation() {
+        if (simulationInterval) clearInterval(simulationInterval);
+
+        simulationInterval = setInterval(() => {
+            drivers.forEach(d => {
+                if (d.status === 'Đang chạy') {
+                    d.lat += (Math.random() - 0.5) * 0.002;
+                    d.lng += (Math.random() - 0.5) * 0.002;
+                    d.speed = Math.floor(40 + Math.random() * 30); 
+
+                    if (leafletMap && mapMarkers[d.id]) {
+                        mapMarkers[d.id].setLatLng([d.lat, d.lng]);
+                        mapMarkers[d.id].setPopupContent(`
+                            <div class="text-xs font-sans space-y-1">
+                                <p class="font-bold text-slate-900">${d.name}</p>
+                                <p class="text-[10px] text-slate-500">Xe phụ trách: <span class="font-bold">${d.vehicle}</span></p>
+                                <p class="text-[10px] text-slate-500">Vận tốc: <span class="text-emerald-600 font-bold">${d.speed} km/h</span></p>
+                            </div>
+                        `);
+                    }
+
+                    if (activeMapVehicle && activeMapVehicle.id === d.id) {
+                        selectMapVehicle(d);
+                    }
+                }
+            });
+        }, 3000);
+    }
+
+    /* DRIVERS MANAGEMENT INTERACTION */
+    function renderDriversTable() {
+        const tbody = document.getElementById('drivers-table-body');
+        const emptyState = document.getElementById('drivers-empty-state');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+
+        const searchTerm = document.getElementById('driver-search-input').value.toLowerCase();
+        const statusFilter = document.getElementById('driver-filter-status').value;
+
+        const filtered = drivers.filter(d => {
+            const matchesSearch = d.name.toLowerCase().includes(searchTerm) || 
+                                  d.id.toLowerCase().includes(searchTerm) || 
+                                  d.vehicle.toLowerCase().includes(searchTerm) ||
+                                  d.license.toLowerCase().includes(searchTerm);
+            
+            const matchesStatus = statusFilter === 'all' || d.status === statusFilter;
+
+            return matchesSearch && matchesStatus;
+        });
+
+        if (filtered.length === 0) {
+            emptyState.classList.remove('hidden');
+            return;
+        } else {
+            emptyState.classList.add('hidden');
+        }
+
+        filtered.forEach(d => {
+            let statusStyle = "bg-rose-100 text-rose-800 border-rose-200";
+            if (d.status === 'Đang chạy') statusStyle = "bg-emerald-100 text-emerald-800 border-emerald-200";
+            else if (d.status === 'Đang dừng') statusStyle = "bg-amber-100 text-amber-800 border-amber-200";
+
+            tbody.innerHTML += `
+                <tr class="hover:bg-slate-50/80 transition duration-150">
+                    <td class="px-6 py-4">
+                        <div class="flex items-center gap-3">
+                            <img src="${d.avatar}" alt="Avatar" class="w-10 h-10 rounded-full object-cover border border-slate-200">
+                            <div>
+                                <p class="font-bold text-slate-900">${d.name}</p>
+                                <span class="text-slate-400 text-xs">Thâm niên: ${d.experience} năm</span>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4">
+                        <p class="font-semibold text-slate-800 text-xs">${d.id}</p>
+                        <p class="text-slate-400 text-xs">${d.phone}</p>
+                    </td>
+                    <td class="px-6 py-4 text-xs font-semibold text-slate-700">${d.license}</td>
+                    <td class="px-6 py-4">
+                        <span class="px-2.5 py-1 bg-slate-100 text-slate-800 rounded-lg text-xs font-bold border border-slate-200">${d.vehicle}</span>
+                    </td>
+                    <td class="px-6 py-4 text-center text-xs font-bold text-slate-800">${d.totalTrips}</td>
+                    <td class="px-6 py-4 text-center">
+                        <span class="text-amber-500 font-semibold flex items-center gap-1 justify-center">
+                            <i class="fa-solid fa-star"></i> ${d.rating}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4">
+                        <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200">${d.grade}</span>
+                    </td>
+                    <td class="px-6 py-4">
+                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${statusStyle}">${d.status}</span>
+                    </td>
+                    <td class="px-6 py-4 text-right">
+                        <div class="flex items-center justify-end gap-1.5">
+                            <button onclick="viewDriverProfile('${d.id}')" class="p-1.5 text-slate-500 hover:text-brand-600 hover:bg-brand-50 rounded-lg transition" title="Chi tiết hồ sơ">
+                                <i class="fa-solid fa-address-card text-base"></i>
+                            </button>
+                            <button onclick="openEditDriverModal('${d.id}')" class="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition" title="Sửa thông tin">
+                                <i class="fa-solid fa-user-pen text-base"></i>
+                            </button>
+                            <button onclick="deleteDriver('${d.id}')" class="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition" title="Xóa tài xế">
+                                <i class="fa-solid fa-trash-can text-base"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `;
+        });
+    }
+
+    function filterDrivers() {
+        renderDriversTable();
+    }
+
+    /* VIEW INDIVIDUAL DRIVER PROFILE */
+    function viewDriverProfile(driverId) {
+        const driver = drivers.find(d => d.id === driverId);
+        if (!driver) return;
+
+        document.getElementById('prof-avatar').src = driver.avatar;
+        document.getElementById('prof-name').textContent = driver.name;
+        document.getElementById('prof-id').textContent = `Mã NV: ${driver.id}`;
+        document.getElementById('prof-score').textContent = driver.rating;
+        document.getElementById('prof-grade').textContent = driver.grade;
+        document.getElementById('prof-phone').textContent = driver.phone;
+        document.getElementById('prof-license').textContent = driver.license;
+        document.getElementById('prof-exp').textContent = driver.experience;
+        document.getElementById('prof-vehicle').textContent = driver.vehicle;
+
+        document.getElementById('prof-trips-total').textContent = driver.totalTrips;
+        document.getElementById('prof-on-time').textContent = driver.onTimeRate;
+        document.getElementById('prof-violations').textContent = driver.violations;
+        document.getElementById('prof-fuel').textContent = driver.fuelSaved;
+
+        const statusBadge = document.getElementById('prof-badge-status');
+        statusBadge.textContent = driver.status;
+        statusBadge.className = 'absolute bottom-1 right-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold text-white border-2 border-white ' + 
+            (driver.status === 'Đang chạy' ? 'bg-emerald-500' : driver.status === 'Đang dừng' ? 'bg-amber-500' : 'bg-slate-400');
+
+        document.getElementById('profile-edit-btn').setAttribute('onclick', `openEditDriverModal('${driver.id}')`);
+
+        switchTab('profile');
+    }
+
+    /* MODAL POPUPS CONTROLS */
+    function openAddDriverModal() {
+        document.getElementById('driver-modal-title').textContent = "Thêm Tài Xế Mới";
+        document.getElementById('driver-form').reset();
+        document.getElementById('modal-driver-index').value = "";
+        document.getElementById('m-driver-id').disabled = false;
+        document.getElementById('driver-modal').classList.remove('hidden');
+    }
+
+    function openEditDriverModal(driverId) {
+        const d = drivers.find(drv => drv.id === driverId);
+        if (!d) return;
+
+        document.getElementById('driver-modal-title').textContent = `Chỉnh Sửa Hồ Sơ: ${d.name}`;
+        document.getElementById('modal-driver-index').value = d.id;
+        document.getElementById('m-driver-id').value = d.id;
+        document.getElementById('m-driver-id').disabled = true; 
+
+        document.getElementById('m-driver-name').value = d.name;
+        document.getElementById('m-driver-phone').value = d.phone;
+        document.getElementById('m-driver-license').value = d.license;
+        document.getElementById('m-driver-vehicle').value = d.vehicle;
+        document.getElementById('m-driver-experience').value = d.experience;
+        document.getElementById('m-driver-trips').value = d.totalTrips;
+        document.getElementById('m-driver-rating').value = d.rating;
+        document.getElementById('m-driver-status').value = d.status;
+
+        document.getElementById('driver-modal').classList.remove('hidden');
+    }
+
+    function closeDriverModal() {
+        document.getElementById('driver-modal').classList.add('hidden');
+    }
+
+    document.getElementById('driver-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const existingId = document.getElementById('modal-driver-index').value;
+
+        const id = document.getElementById('m-driver-id').value;
+        const name = document.getElementById('m-driver-name').value;
+        const phone = document.getElementById('m-driver-phone').value;
+        const license = document.getElementById('m-driver-license').value;
+        const vehicle = document.getElementById('m-driver-vehicle').value;
+        const experience = parseInt(document.getElementById('m-driver-experience').value);
+        const totalTrips = parseInt(document.getElementById('m-driver-trips').value);
+        const rating = parseFloat(document.getElementById('m-driver-rating').value);
+        const status = document.getElementById('m-driver-status').value;
+
+        let grade = "Cần cải thiện";
+        if (rating >= 4.7) grade = "Xuất sắc";
+        else if (rating >= 4.0) grade = "Tốt";
+        else if (rating >= 3.0) grade = "Trung bình";
+
+        if (existingId) {
+            const index = drivers.findIndex(drv => drv.id === existingId);
+            if (index !== -1) {
+                drivers[index] = {
+                    ...drivers[index],
+                    name, phone, license, vehicle, experience, totalTrips, rating, status, grade
+                };
+                showNotification(`Đã lưu cập nhật thành công hồ sơ tài xế: ${name}!`, 'success');
+            }
+        } else {
+            if (drivers.some(drv => drv.id === id)) {
+                showNotification('Mã tài xế này đã tồn tại trên hệ thống!', 'error');
+                return;
+            }
+
+            const avatarChar = name.split(' ').pop();
+            const newDriver = {
+                id, name, phone, license, vehicle, experience, totalTrips, rating, status, grade,
+                avatar: `https://placehold.co/120x120/1e3a8a/ffffff?text=${avatarChar}`,
+                speed: 0,
+                lat: 10.792622 + (Math.random() - 0.5) * 0.05,
+                lng: 106.680172 + (Math.random() - 0.5) * 0.05,
+                onTimeRate: 90 + Math.floor(Math.random() * 10),
+                fuelSaved: Math.floor(Math.random() * 100),
+                violations: 0
+            };
+            drivers.push(newDriver);
+            showNotification(`Đã thêm thành công tài xế mới: ${name}!`, 'success');
+        }
+
+        closeDriverModal();
+        renderDriversTable();
+        renderDashboardMetrics();
+    });
+
+    function deleteDriver(driverId) {
+        const index = drivers.findIndex(drv => drv.id === driverId);
+        if (index !== -1) {
+            const name = drivers[index].name;
+            showCustomConfirm(
+                "Xác nhận xóa tài xế",
+                `Bạn chắc chắn muốn xóa vĩnh viễn hồ sơ tài xế ${name} [${driverId}] khỏi hệ thống?`,
+                function() {
+                    drivers.splice(index, 1);
+                    showNotification(`Đã xóa vĩnh viễn hồ sơ tài xế: ${name}`, 'info');
+                    renderDriversTable();
+                    renderDashboardMetrics();
+                }
+            );
+        }
+    }
+
+    /* REWARDS & FINES LOGIC */
+    function populateRewardsDriverDropdown() {
+        const select = document.getElementById('rf-driver');
+        if (!select) return;
+        select.innerHTML = '';
+        drivers.forEach(d => {
+            select.innerHTML += `<option value="${d.name}">${d.name} (${d.id})</option>`;
+        });
+    }
+
+    function renderRewardsTable() {
+        const tbody = document.getElementById('rewards-table-body');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+
+        rewardsAndFines.forEach((rf, idx) => {
+            const typeStyle = rf.type === 'Thưởng' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800';
+            const amountStyle = rf.type === 'Thưởng' ? 'text-emerald-600 font-bold' : 'text-rose-600 font-bold';
+            const sign = rf.type === 'Thưởng' ? '+' : '-';
+
+            tbody.innerHTML += `
+                <tr class="hover:bg-slate-50 transition">
+                    <td class="px-6 py-3.5 font-bold text-slate-800 text-[12px]">${rf.driverName}</td>
+                    <td class="px-6 py-3.5">
+                        <span class="px-2 py-0.5 rounded font-bold text-[10px] ${typeStyle}">${rf.type}</span>
+                    </td>
+                    <td class="px-6 py-3.5 text-slate-500 text-[11px] max-w-xs truncate" title="${rf.reason}">${rf.reason}</td>
+                    <td class="px-6 py-3.5 text-right ${amountStyle}">${sign}${rf.amount.toLocaleString('vi-VN')} đ</td>
+                    <td class="px-6 py-3.5 text-slate-400 font-semibold">${rf.date}</td>
+                    <td class="px-6 py-3.5 text-slate-600 font-medium">${rf.approvedBy}</td>
+                    <td class="px-6 py-3.5 text-right">
+                        <button onclick="deleteRewardRecord(${idx})" class="text-slate-400 hover:text-rose-600 transition"><i class="fa-regular fa-trash-can text-base"></i></button>
+                    </td>
+                </tr>
+            `;
+        });
+    }
+
+    document.getElementById('reward-fine-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const driverName = document.getElementById('rf-driver').value;
+        const type = document.getElementById('rf-type').value;
+        const amount = parseInt(document.getElementById('rf-amount').value);
+        const reason = document.getElementById('rf-reason').value;
+
+        const newRecord = {
+            id: 'RF' + String(rewardsAndFines.length + 1).padStart(3, '0'),
+            driverName, type, amount, reason,
+            date: new Date().toISOString().split('T')[0],
+            approvedBy: 'Gia An'
+        };
+
+        rewardsAndFines.push(newRecord);
+        showNotification(`Đã ghi nhận ${type} cho tài xế ${driverName} số tiền ${amount.toLocaleString('vi-VN')}đ thành công!`, 'success');
+        
+        document.getElementById('reward-fine-form').reset();
+        renderRewardsTable();
+        renderDashboardMetrics();
+    });
+
+    function deleteRewardRecord(index) {
+        showCustomConfirm(
+            "Xác nhận gỡ bản ghi",
+            "Bạn có chắc chắn muốn xóa bản ghi thưởng phạt này khỏi số quỹ đối soát?",
+            function() {
+                rewardsAndFines.splice(index, 1);
+                showNotification('Bản ghi đã được gỡ khỏi hệ thống.', 'info');
+                renderRewardsTable();
+                renderDashboardMetrics();
+            }
+        );
+    }
+
+    /* VIOLATIONS SYSTEM LOGIC */
+    function renderViolationsTable() {
+        const tbody = document.getElementById('violations-table-body');
+        const emptyState = document.getElementById('violations-empty-state');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+
+        const search = document.getElementById('violation-search').value.toLowerCase();
+        const filterSev = document.getElementById('violation-filter-severity').value;
+
+        const filtered = violations.filter(v => {
+            const matchesSearch = v.driverName.toLowerCase().includes(search) || 
+                                  v.type.toLowerCase().includes(search) || 
+                                  v.vehicle.toLowerCase().includes(search);
+            const matchesSev = filterSev === 'all' || v.severity === filterSev;
+            return matchesSearch && matchesSev;
+        });
+
+        if (filtered.length === 0) {
+            emptyState.classList.remove('hidden');
+            return;
+        } else {
+            emptyState.classList.add('hidden');
+        }
+
+        filtered.forEach(v => {
+            let sevColor = "bg-yellow-50 text-yellow-700 border-yellow-200";
+            if (v.severity === 'Cao') sevColor = "bg-rose-50 text-rose-700 border-rose-200";
+            else if (v.severity === 'Thấp') sevColor = "bg-blue-50 text-blue-700 border-blue-200";
+
+            let statusStyle = v.status === 'Đã xử lý' ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800";
+
+            tbody.innerHTML += `
+                <tr class="hover:bg-slate-50 transition text-xs">
+                    <td class="px-6 py-4 text-slate-400 font-semibold">${v.date}</td>
+                    <td class="px-6 py-4 font-bold text-slate-800">${v.driverName}</td>
+                    <td class="px-6 py-4 font-semibold text-slate-600">${v.vehicle}</td>
+                    <td class="px-6 py-4 font-bold text-rose-600 max-w-xs leading-relaxed">${v.type}</td>
+                    <td class="px-6 py-4 text-center">
+                        <a href="${v.proofImg}" target="_blank" class="text-brand-500 hover:text-brand-700 transition" title="Bấm để xem ảnh phóng lớn">
+                            <i class="fa-solid fa-camera-retro text-lg"></i>
+                        </a>
+                    </td>
+                    <td class="px-6 py-4">
+                        <span class="px-2.5 py-0.5 rounded border font-bold text-[10px] ${sevColor}">${v.severity}</span>
+                    </td>
+                    <td class="px-6 py-4 text-slate-500 font-medium">${v.action}</td>
+                    <td class="px-6 py-4">
+                        <span class="px-2.5 py-0.5 rounded-full font-bold text-[10px] ${statusStyle}">${v.status}</span>
+                    </td>
+                    <td class="px-6 py-4 text-right">
+                        ${v.status === 'Chưa xử lý' ? `
+                            <button onclick="resolveViolation('${v.id}')" class="px-3 py-1.5 bg-brand-600 hover:bg-brand-500 text-white font-bold text-[10px] rounded-lg transition shadow-sm">
+                                Xác nhận Giải Quyết
+                            </button>
+                        ` : `
+                            <span class="text-slate-400 font-semibold text-[10px]"><i class="fa-solid fa-circle-check text-emerald-500"></i> Đã đóng hồ sơ</span>
+                        `}
+                    </td>
+                </tr>
+            `;
+        });
+    }
+
+    function filterViolations() {
+        renderViolationsTable();
+    }
+
+    function resolveViolation(vId) {
+        const v = violations.find(vi => vi.id === vId);
+        if (v) {
+            v.status = 'Đã xử lý';
+            showNotification(`Đã ghi nhận xử lý thành công lỗi vi phạm của tài xế ${v.driverName}`, 'success');
+            renderViolationsTable();
+            renderDashboardRecentViolations();
+            updateViolationBadge();
+        }
+    }
+
+    /* REPORT & ANALYTICS VIEWER */
+    function generateReportType(type) {
+        document.querySelectorAll('.rep-tab-btn').forEach(btn => {
+            btn.classList.remove('border-brand-500', 'bg-brand-50', 'text-brand-700');
+            btn.classList.add('border-slate-200', 'bg-slate-50', 'text-slate-700', 'hover:bg-slate-100');
+        });
+
+        const activeBtn = document.getElementById(`rep-btn-${type}`);
+        if (activeBtn) {
+            activeBtn.classList.remove('border-slate-200', 'bg-slate-50', 'text-slate-700', 'hover:bg-slate-100');
+            activeBtn.classList.add('border-brand-500', 'bg-brand-50', 'text-brand-700');
+        }
+
+        const titleEl = document.getElementById('report-view-title');
+        const container = document.getElementById('report-table-viewer');
+        if (!container) return;
+
+        if (type === 'fleet') {
+            titleEl.textContent = 'Báo cáo hoạt động đội xe toàn trình';
+            container.innerHTML = `
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-slate-400 text-[10px] font-bold uppercase tracking-wider sticky top-0 z-10">
+                            <th class="px-6 py-3.5 bg-slate-50">Mã tài xế</th>
+                            <th class="px-6 py-3.5 bg-slate-50">Tên tài xế</th>
+                            <th class="px-6 py-3.5 bg-slate-50">BKS Xe</th>
+                            <th class="px-6 py-3.5 bg-slate-50">Tổng số chuyến chạy</th>
+                            <th class="px-6 py-3.5 bg-slate-50">Hiệu suất tiết kiệm dầu</th>
+                            <th class="px-6 py-3.5 bg-slate-50">Chỉ số đúng hẹn</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 text-xs text-slate-700">
+                        ${drivers.map(d => `
+                            <tr class="hover:bg-slate-50/50">
+                                <td class="px-6 py-3.5 font-bold text-slate-900">${d.id}</td>
+                                <td class="px-6 py-3.5 font-semibold">${d.name}</td>
+                                <td class="px-6 py-3.5"><span class="bg-slate-100 px-2 py-0.5 rounded font-bold">${d.vehicle}</span></td>
+                                <td class="px-6 py-3.5 font-bold">${d.totalTrips} chuyến</td>
+                                <td class="px-6 py-3.5 text-blue-600 font-bold">${d.fuelSaved} Lít</td>
+                                <td class="px-6 py-3.5 text-emerald-600 font-bold">${d.onTimeRate}%</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+        } else if (type === 'driver') {
+            titleEl.textContent = 'Báo cáo đánh giá hiệu suất lái xe an toàn';
+            container.innerHTML = `
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-slate-400 text-[10px] font-bold uppercase tracking-wider sticky top-0 z-10">
+                            <th class="px-6 py-3.5 bg-slate-50">Tài xế</th>
+                            <th class="px-6 py-3.5 bg-slate-50">Điểm chất lượng (1-5)</th>
+                            <th class="px-6 py-3.5 bg-slate-50">Số lần nhận cảnh báo</th>
+                            <th class="px-6 py-3.5 bg-slate-50">Mức xếp loại tự động</th>
+                            <th class="px-6 py-3.5 bg-slate-50">Kinh nghiệm lái</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 text-xs text-slate-700">
+                        ${drivers.map(d => `
+                            <tr class="hover:bg-slate-50/50">
+                                <td class="px-6 py-3.5 font-bold text-slate-900">${d.name}</td>
+                                <td class="px-6 py-3.5 text-amber-500 font-bold"><i class="fa-solid fa-star"></i> ${d.rating} / 5.0</td>
+                                <td class="px-6 py-3.5 text-rose-600 font-bold">${d.violations} lần</td>
+                                <td class="px-6 py-3.5"><span class="px-2 py-0.5 rounded font-bold bg-slate-100 border text-[10px]">${d.grade}</span></td>
+                                <td class="px-6 py-3.5 font-bold text-slate-600">${d.experience} năm</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+        } else if (type === 'cost') {
+            titleEl.textContent = 'Báo cáo cơ cấu Quỹ Tài Chính thưởng phạt';
+            container.innerHTML = `
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-slate-400 text-[10px] font-bold uppercase tracking-wider sticky top-0 z-10">
+                            <th class="px-6 py-3.5 bg-slate-50">Họ tên tài xế</th>
+                            <th class="px-6 py-3.5 bg-slate-50">Phân khúc</th>
+                            <th class="px-6 py-3.5 bg-slate-50">Lý do chi tiết</th>
+                            <th class="px-6 py-3.5 text-right bg-slate-50">Số tiền (VNĐ)</th>
+                            <th class="px-6 py-3.5 bg-slate-50">Cán bộ phê duyệt</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 text-xs text-slate-700">
+                        ${rewardsAndFines.map(rf => `
+                            <tr class="hover:bg-slate-50/50">
+                                <td class="px-6 py-3.5 font-bold text-slate-900">${rf.driverName}</td>
+                                <td class="px-6 py-3.5"><span class="px-2 py-0.5 rounded font-bold text-[10px] ${rf.type === 'Thưởng' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${rf.type}</span></td>
+                                <td class="px-6 py-3.5 text-slate-500 font-medium max-w-xs truncate">${rf.reason}</td>
+                                <td class="px-6 py-3.5 text-right font-bold ${rf.type === 'Thưởng' ? 'text-emerald-600' : 'text-rose-600'}">${rf.amount.toLocaleString('vi-VN')} đ</td>
+                                <td class="px-6 py-3.5 font-bold text-slate-600">${rf.approvedBy}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+    }
+
+    function exportSimulation(format) {
+        showNotification(`Hệ thống đang chuẩn bị kết xuất tệp tin báo cáo định dạng ${format}...`, 'info');
+        setTimeout(() => {
+            showNotification(`Kết xuất thành công! Tệp tin báo cáo DriverPro_Report_${format.toUpperCase()}.zip đã được tải xuống máy tính của bạn.`, 'success');
+        }, 2000);
+    }
+</script>
+</body>
+</html>
